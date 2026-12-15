@@ -200,7 +200,54 @@ function setup() {
   erstelleUi();
   cnv.parent(huelle);
   stufeWechseln(0, true);
+  leseAdresse();
+  window.addEventListener("hashchange", leseAdresse);
   layoutUi();
+}
+
+// -----------------------------------------------------------------------------
+// Direktlinks über die Adresse (#…)
+//   #labor              Code-Labor
+//   #labor/s31-prim     Code-Labor mit einer bestimmten Aufgabe (id aus labor-aufgaben.js)
+//   #pruefung           Freigabeprüfung
+//   #kochen             Kochen · üben
+// Beim Umschalten wird die Adresse angepasst, so dass man sie kopieren kann.
+// -----------------------------------------------------------------------------
+function leseAdresse() {
+  const teile = decodeURIComponent(window.location.hash.replace(/^#/, "")).toLowerCase().split("/");
+  if (teile[0] === "labor") {
+    modusWechseln("labor");
+    if (teile[1]) {
+      const i = LABOR_AUFGABEN.findIndex((a) => a.id === teile[1]);
+      if (i >= 0 && i !== labor.aufgabe) {
+        laborAufgabeWechseln(i);
+      }
+    }
+  } else if (teile[0] === "pruefung") {
+    modusWechseln("pruefung");
+  } else if (teile[0] === "kochen") {
+    modusWechseln("ueben");
+  }
+  schreibeAdresse();
+}
+
+function schreibeAdresse() {
+  let ziel = "";
+  if (modus === "labor") {
+    ziel = "#labor/" + laborAufgabe().id;
+  } else if (modus === "pruefung") {
+    ziel = "#pruefung";
+  } else if (window.location.hash) {
+    ziel = "#kochen";
+  }
+  if (ziel !== window.location.hash) {
+    try {
+      // replaceState: ändert die Adresse, ohne neuen Eintrag im Verlauf
+      history.replaceState(null, "", ziel || window.location.pathname + window.location.search);
+    } catch (e) {
+      // z. B. in einer Vorschau ohne eigene Adresse
+    }
+  }
 }
 
 function zeichenflaeche() {
@@ -293,6 +340,7 @@ function modusWechseln(neu) {
   }
   modus = neu;
   zuruecksetzen();
+  schreibeAdresse();
 }
 
 function zuruecksetzen() {

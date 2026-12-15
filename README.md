@@ -68,6 +68,19 @@ Im Modus **Code-Labor** (Knopf oben rechts) schreiben die Schüler ihren eigenen
 - **Hinweise zum Programmierstil:** Variablen, die nicht zu Beginn des Blocks deklariert werden (auch `int i` im for-Kopf), `=` statt `==` in einer Bedingung, `;` direkt nach `for (…)` und fehlendes `#include <iomanip>`.
 - **Fehlermeldungen auf Deutsch**, z. B. fehlendes Semikolon (mit der richtigen Zeile), nicht deklarierte Variable („Meinst du summe? Groß-/Kleinschreibung beachten!“), Lesen einer nicht initialisierten Variablen, Index außerhalb des Arrays (mit Verweis auf Skript S. 35), Division durch 0, Endlosschleife (nach 5 Millionen Schritten).
 
+### Direktlinks
+
+Über die Adresse lässt sich ein Modus direkt öffnen, z. B. für einen Link im Kursraum oder einen QR-Code:
+
+| Link | öffnet |
+|---|---|
+| `…/LS-Algorithmen-Koch/#labor` | das Code-Labor (mit der zuletzt gewählten Aufgabe) |
+| `…/LS-Algorithmen-Koch/#labor/s31-prim` | das Code-Labor mit einer bestimmten Aufgabe |
+| `…/LS-Algorithmen-Koch/#pruefung` | die Freigabeprüfung |
+| `…/LS-Algorithmen-Koch/#kochen` | Kochen · üben (wie ohne Zusatz) |
+
+Beim Umschalten passt die Seite die Adresse selbst an – den passenden Link kann man also einfach aus der Adresszeile kopieren. Kennungen der Aufgaben: `frei`, `s31-gerade`, `s31-fuenf`, `s31-zehncent`, `s31-wechselgeld`, `s31-prim`, `s31-faktoren`, `s32-1` bis `s32-7`.
+
 ### Aufgaben im Code-Labor
 
 | Skript | Aufgabe | Prüfung |

@@ -152,6 +152,9 @@ function laborAufgabeWechseln(i) {
   labor.pruefung = null;
   labor.geaendert = false;
   laborNummern();
+  if (typeof schreibeAdresse === "function" && modus === "labor") {
+    schreibeAdresse();
+  }
 }
 
 function laborSpeichern() {
