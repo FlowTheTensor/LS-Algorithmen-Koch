@@ -72,8 +72,8 @@ Im Modus **Code-Labor** (Knopf oben rechts) schreiben die Schüler ihren eigenen
 
 | Skript | Aufgabe | Prüfung |
 |---|---|---|
-| S. 31 | Gerade Zahlen bis 10000 (+ Array) | 2, 4, … 10000 |
-| S. 31 | Durch 5 teilbare Zahlen (+ Array) | 5, 10, … 10000 |
+| S. 31 | Gerade Zahlen bis 10000 | 2, 4, … 10000 |
+| S. 31 | Durch 5 teilbare Zahlen | 5, 10, … 10000 |
 | S. 31 (optional) | Geldsumme in 10-Cent-Stücken | 1.13 → 11 Stück, 0.5, 0.09 |
 | S. 31 (optional) | Wechselgeld in möglichst wenig Stücken | 53 → 50 + 2 + 1, 88 |
 | S. 31 | Primzahlen bis n | bis 20, bis 2, bis 50 |
