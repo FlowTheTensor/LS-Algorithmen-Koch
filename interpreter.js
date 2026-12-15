@@ -242,6 +242,17 @@ function wertText(w) {
   return String(w);
 }
 
+// Ausgabe mit cout: Zeichenketten ohne Anführungszeichen, true/false als 1/0
+function coutText(w) {
+  if (typeof w === "boolean") {
+    return w ? "1" : "0";
+  }
+  if (typeof w === "string") {
+    return w;
+  }
+  return wertText(w);
+}
+
 // -----------------------------------------------------------------------------
 // Texte der Knoten (Struktogramm / PAP)
 // -----------------------------------------------------------------------------
@@ -323,11 +334,55 @@ function aufrufText(k, zuweisung) {
 }
 
 // -----------------------------------------------------------------------------
+// Variablen, die in einem Block (main oder Funktion) angelegt werden
+// -----------------------------------------------------------------------------
+// Richtlinie im Unterricht: In C++ werden alle Variablen direkt zu Beginn von
+// main() bzw. der Funktion deklariert. Ausnahme: die Laufvariable einer
+// bereichsbasierten for-Schleife (for (string b : liste)) – sie muss im
+// Schleifenkopf stehen.
+function deklarationen(liste, aus) {
+  const out = aus || [];
+  const dazu = (name, typ) => {
+    if (name && !out.some((d) => d.name === name)) {
+      out.push({ name, typ: typ || "int" });
+    }
+  };
+  for (const k of liste) {
+    if (k.t === "zuw" && k.neu) {
+      dazu(k.ziel, k.typ);
+    } else if (k.t === "ein" && k.typ) {
+      dazu(k.ziel, k.typ);
+    } else if (k.t === "aufruf" && k.neu && k.ziel) {
+      dazu(k.ziel, k.typ);
+    } else if (k.t === "fuer") {
+      dazu(k.var, "int");
+    }
+    for (const feld of ["ja", "nein", "rumpf"]) {
+      if (k[feld]) {
+        deklarationen(k[feld], out);
+      }
+    }
+  }
+  return out;
+}
+
+// -----------------------------------------------------------------------------
 // Code-Erzeugung: Liste von Zeilen {text, knoten, tiefe}
 // -----------------------------------------------------------------------------
+// teil: "ende" markiert die Zeile, in der eine fußgesteuerte Schleife prüft
+// dekl: Name der Variablen, die in dieser Zeile deklariert wird
 function cppZeilen(prog) {
   const z = [];
-  const zeile = (text, knoten, tiefe) => z.push({ text: "    ".repeat(tiefe) + text, knoten });
+  const zeile = (text, knoten, tiefe, extra) => z.push(Object.assign({ text: "    ".repeat(tiefe) + text, knoten }, extra || {}));
+  const kopfDeklarationen = (liste) => {
+    const d = deklarationen(liste);
+    for (const v of d) {
+      zeile(`${v.typ} ${v.name};`, null, 1, { dekl: v.name });
+    }
+    if (d.length) {
+      zeile("", null, 0);
+    }
+  };
   const block = (liste, t) => {
     for (const k of liste) {
       knotenCpp(k, t);
@@ -339,15 +394,12 @@ function cppZeilen(prog) {
         zeile(k.cpp, k, t);
         break;
       case "zuw":
-        zeile(`${k.neu ? (k.typ || "int") + " " : ""}${k.ziel} = ${k.ausdruck};`, k, t);
+        zeile(`${k.ziel} = ${k.ausdruck};`, k, t);
         break;
       case "ein":
         if (k.typ && /^vector/.test(k.typ)) {
-          zeile(`${k.typ} ${k.ziel};   // wird vom ${k.quelle} gefüllt`, k, t);
+          zeile(`einlesen(${k.ziel});   // ${k.quelle} füllt die Liste`, k, t);
         } else {
-          if (k.typ) {
-            zeile(`${k.typ} ${k.ziel};`, k, t);
-          }
           zeile(`cin >> ${k.ziel};   // ${k.quelle}`, k, t);
         }
         break;
@@ -371,13 +423,13 @@ function cppZeilen(prog) {
       case "wiederhole":
         zeile("do {", k, t);
         block(k.rumpf, t + 1);
-        zeile(`} while (${k.bed || "???"});`, k, t);
+        zeile(`} while (${k.bed || "???"});`, k, t, { teil: "ende" });
         break;
       case "fuer":
         {
           const sw = schrittweite(k);
           const weiter = sw === 1 ? `${k.var}++` : sw === -1 ? `${k.var}--` : `${k.var} ${sw > 0 ? "+=" : "-="} ${Math.abs(sw)}`;
-          zeile(`for (int ${k.var} = ${k.von}; ${k.var} ${fuerVergleich(k)} ${k.bis}; ${weiter}) {`, k, t);
+          zeile(`for (${k.var} = ${k.von}; ${k.var} ${fuerVergleich(k)} ${k.bis}; ${weiter}) {`, k, t);
         }
         block(k.rumpf, t + 1);
         zeile("}", k, t);
@@ -388,7 +440,7 @@ function cppZeilen(prog) {
         zeile("}", k, t);
         break;
       case "aufruf":
-        zeile((k.neu && k.ziel ? (k.typ || "int") + " " : "") + aufrufText(k) + ";", k, t);
+        zeile(aufrufText(k) + ";", k, t);
         break;
       case "rueckgabe":
         zeile(`return ${k.ausdruck};`, k, t);
@@ -398,12 +450,14 @@ function cppZeilen(prog) {
     }
   }
   for (const f of prog.funktionen || []) {
-    zeile(`${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.name}`).join(", ")}) {`, null, 0);
+    zeile(`${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.name}`).join(", ")}) {`, null, 0, { funktion: f.name });
+    kopfDeklarationen(f.rumpf);
     block(f.rumpf, 1);
     zeile("}", null, 0);
     zeile("", null, 0);
   }
-  zeile("int main() {", null, 0);
+  zeile("int main() {", null, 0, { funktion: "main" });
+  kopfDeklarationen(prog.haupt);
   block(prog.haupt, 1);
   zeile("    return 0;", null, 0);
   zeile("}", null, 0);
@@ -539,6 +593,9 @@ function* fuehreKnoten(k, z, prog) {
       const teile = k.ausdruck.split(",").map((s) => s.trim());
       const werteListe = teile.map((t) => wertText(werte(t, z)));
       z.ausgabe.push(teile.map((t, i) => `${t} = ${werteListe[i]}`).join(", "));
+      // So erscheint es auf dem Bildschirm (cout): Text ohne Anführungszeichen, bool als 1 / 0
+      z.cout = z.cout || [];
+      z.cout.push(teile.map((t) => coutText(werte(t, z))).join(" "));
       yield { knoten: k, text: `Ausgabe: ${teile.map((t, i) => `${t} = ${werteListe[i]}`).join(", ")}` };
       return;
     }
@@ -582,7 +639,7 @@ function* fuehreKnoten(k, z, prog) {
         }
         yield* fuehreBlock(k.rumpf, z, prog);
         const b = !!werte(k.bed, z);
-        yield { knoten: k, text: `Prüfen (am Ende): ${schoen(k.bed)} ist ${b ? "wahr → noch einmal" : "falsch → Schleife endet"}`, zweig: b };
+        yield { knoten: k, text: `Prüfen (am Ende): ${schoen(k.bed)} ist ${b ? "wahr → noch einmal" : "falsch → Schleife endet"}`, zweig: b, ende: true };
         if (!b) {
           break;
         }
@@ -698,5 +755,5 @@ function alleKnoten(liste, aus) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { KochFehler, werte, schoen, typName, funktionKopf, sclAusdruck, knotenText, cppZeilen, sclZeilen, neuerZustand, fuehreAus, fuehreKomplett, wertText, leseVariable, alleKnoten };
+  module.exports = { deklarationen, coutText, KochFehler, werte, schoen, typName, funktionKopf, sclAusdruck, knotenText, cppZeilen, sclZeilen, neuerZustand, fuehreAus, fuehreKomplett, wertText, leseVariable, alleKnoten };
 }

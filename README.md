@@ -12,16 +12,47 @@ Erstellt für den Unterricht an der Jakob-Preh-Schule ([bsnes.de](https://www.bs
 
 Ein Algorithmus ist wie ein Rezept: eine eindeutige Folge von Anweisungen, die jemand – oder etwas – Schritt für Schritt ausführt. Der Roboter tut genau das, was im Rezept steht, nicht mehr und nicht weniger. Steht das Öl hinter dem Ei, klebt das Ei fest. Ist die Schleifenbedingung falsch, kocht der Topf über.
 
-Jedes Rezept lässt sich in vier Ansichten zeigen:
+Jedes Rezept lässt sich in fünf Ansichten zeigen:
 
 | Ansicht | Norm / Sprache | Zweck |
 |---|---|---|
 | **Struktogramm** | DIN 66261 (Nassi-Shneiderman) | Lücken füllen, Ablauf verfolgen |
 | **PAP** | Programmablaufplan nach DIN 66001 | dieselbe Logik als Flussdiagramm |
 | **C++** | wie im Unterricht | so sieht das Rezept als Programm aus |
+| **C++ · Speicher** | C++ mit Speicherbild | welche Zeile läuft, was steht gerade im Speicher (Stack, Ausgabe) |
 | **SCL** | Structured Control Language (TIA Portal, vereinfacht) | dieselbe Logik auf der SPS – Vorbereitung auf das 2. Schuljahr |
 
 In allen Ansichten wird der gerade ausgeführte Baustein gelb markiert, Lücken sind rot.
+
+### Richtlinie im C++-Code: Variablen zu Beginn deklarieren
+
+Im erzeugten C++-Code stehen **alle Variablen direkt am Anfang** von `main()` bzw. der Funktion, ohne Startwert. Zugewiesen wird erst dort, wo es auch im Struktogramm passiert:
+
+```cpp
+int main() {
+    int anzahl;
+    int teller;
+    int i;
+
+    cin >> anzahl;   // Kassensystem
+    teller = 0;
+    for (i = 1; i <= anzahl; i++) {
+        ...
+```
+
+Auch der Zähler der Zählschleife wird oben deklariert. Einzige Ausnahme ist die Laufvariable der Schleife über eine Liste (`for (string b : bestellungen)`): Sie muss in C++ im Schleifenkopf stehen. Eine Liste vom Kassensystem wird mit `einlesen(liste);` gefüllt.
+
+### Speicher-Ansicht
+
+Die Ansicht **C++ · Speicher** zeigt beim Probekochen zwei Pfeile im Code: **gelb** = diese Zeile wurde gerade ausgeführt, **rot** = diese Zeile ist als Nächstes dran. Darunter steht der Speicher:
+
+- **Stack:** ein Rahmen für `main()` und für jede gerade laufende Funktion, mit Typ, Name und Wert jeder Variablen. Beim Funktionsaufruf kommt ein Rahmen dazu (Parameter und lokale Variablen), nach `return` verschwindet er wieder.
+- **`?`** = deklariert, aber noch kein Wert (nicht initialisiert) – passend zur Richtlinie oben sieht man, dass eine Variable vor der ersten Zuweisung keinen sinnvollen Wert hat.
+- **Listen** erscheinen als Kästchenreihe mit Index 0, 1, 2 …
+- **Ausgabe (cout):** was das Programm auf dem Bildschirm ausgibt, wie in C++ (`true` erscheint als `1`).
+- Geänderte Werte sind gelb hinterlegt. Mit **◀** bzw. **←** geht es einen Schritt zurück.
+
+Die Idee stammt von Werkzeugen wie [Python Tutor](https://pythontutor.com). Dessen Code ist nicht übernommen (er ist nicht mehr öffentlich, und die C++-Ausführung läuft dort auf einem Server). Die Speicher-Ansicht ist eine eigene Umsetzung auf Grundlage des Interpreters, läuft komplett im Browser und schickt keine Daten weg.
 
 Bezug zum **Laborserver**: Die Rezepte arbeiten mit Sensorwerten (Ofen- und Topftemperatur) und Daten vom Kassensystem. Die Anzeigen in der Küche sind mit „→ Laborserver“ beschriftet – genau so werden im 2. Schuljahr Messwerte der Modellanlage verarbeitet.
 
@@ -70,9 +101,10 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 |---|---|
 | Stufen-Leiste (Reiter 1–6) | Rezept wechseln, ✓ = Prüfsiegel vorhanden |
 | Auswahlfeld im Struktogramm | Lücke füllen (nur in der Ansicht „Struktogramm“) |
-| Struktogramm / PAP / C++ / SCL | Ansicht des Rezepts wechseln |
+| Struktogramm / PAP / C++ / C++ · Speicher / SCL | Ansicht des Rezepts wechseln |
 | Testfall | Eingabe für den Probelauf wählen |
 | „Schritt“ oder **→** | einen Schritt ausführen |
+| **◀** oder **←** | einen Schritt zurück |
 | „Probekochen“ oder **Leertaste** | automatisch ablaufen lassen / anhalten |
 | „Neustart“ oder **R** | Lauf von vorn beginnen |
 | Tempo | langsam, mittel, schnell |
@@ -89,6 +121,8 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Kopf- oder fußgesteuert:** Testfall „100 °C“ mit beiden Schleifenarten vergleichen. Wann ist eine fußgesteuerte Schleife sinnvoll (z. B. „Benutzereingabe wiederholen, bis sie gültig ist“)?
 - **Listen:** Warum klappt `Von Ganzzahl k = 0 bis 2, SW = +1` beim ersten Testfall, aber nicht bei den anderen? Wie heißt die Schleife in C++ (`for (string b : bestellungen)`)?
 - **Geltungsbereich:** In Stufe 6 die Lücke „Startwert“ auf `preis = 0` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären.
+- **Stack verstehen:** Stufe 6 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `belegen(sorte, kaese)`, wann verschwindet er? Warum kann `belegen` nicht auf `summe` zugreifen?
+- **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
 - **Rückgabewert:** Was passiert, wenn man `belegen(...)` aufruft, ohne das Ergebnis zu speichern?
 - **Vom Struktogramm zum Code:** Ein gelöstes Rezept in der C++-Ansicht abschreiben und in der eigenen Entwicklungsumgebung ausführen (Küchenaktionen durch `cout`-Ausgaben ersetzen).
 - **Transfer zur SPS:** Dasselbe Rezept in der SCL-Ansicht. Was ist gleich, was anders (`:=`, `#`, `END_IF`)? – Vorbereitung auf die SCL-Stunde am Schuljahresende.
@@ -103,6 +137,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | `interpreter.js` | führt Struktogramme Schritt für Schritt aus (Generator), Variablen mit Geltungsbereich, erzeugt C++- und SCL-Code – reines JavaScript, ohne p5 |
 | `rezepte.js` | die sechs Rezepte: Lücken, Testfälle, Küchenaktionen, Spalten der Variablentabelle, Aufgabengeneratoren der Freigabeprüfung |
 | `ui.js` | Knöpfe, Auswahllisten (auch die Lücken im Struktogramm), Eingabefelder |
+| `speicher.js` | Ansicht „C++ · Speicher“: Zeilenpfeile, Stack-Rahmen, Listen, cout-Ausgabe |
 | `sketch.js` | Ablauf, Zeichnen: Küche, Struktogramm, PAP, Code, Variablentabelle |
 | `assets/logo-jps.png` | Logo der Jakob-Preh-Schule |
 | `assets/logo-jps-hell.png` | Logo in Weiß für das dunkle Farbschema |
@@ -139,6 +174,7 @@ Am einfachsten in VS Code mit der Erweiterung **Live Server**: Rechtsklick auf `
 - Läuft mit **p5.js 1.x** (lokal mitgeliefert) und **p5.js 2.x**. Dafür verzichtet der Code bewusst auf Funktionen, die sich zwischen den Versionen geändert haben (z. B. `preload`, `loadFont`).
 - Die Schriften (Quicksand, Inter, JetBrains Mono) kommen von Google Fonts. Ohne Internet weicht die Seite automatisch auf Systemschriften aus.
 - Alle Schleifen haben geschweifte Klammern: Der p5-Web-Editor baut in Schleifen eine Endlosschleifen-Sicherung ein, die bei Schleifen ohne Klammern fehlschlägt.
+- „Schritt zurück“ startet den Lauf neu und spult bis zum vorigen Schritt vor; das geht, weil alle Abläufe mit denselben Eingaben gleich verlaufen. Auf dieselbe Weise ermittelt die Speicher-Ansicht die als Nächstes ausgeführte Zeile.
 - Der Interpreter bricht eine Schleife nach 40 Durchläufen ab und meldet eine Endlosschleife.
 - Ganzzahl-Division wird wie in C++ abgeschnitten (`7 / 2 = 3`), sobald eine Gleitpunktzahl beteiligt ist, nicht (`7.0 / 2 = 3.5`). Eine Ganzzahl-Variable schneidet zugewiesene Nachkommastellen ab.
 - Die SCL-Ansicht ist bewusst vereinfacht (z. B. Ausgabe über `"HMI".Anzeige`, Liste mit Index `#k`) und soll die Struktur zeigen, nicht direkt ins TIA Portal kopiert werden.

@@ -101,6 +101,7 @@ function erstelleUi() {
     ["struktogramm", "Struktogramm", 116],
     ["pap", "PAP", 60],
     ["cpp", "C++", 58],
+    ["speicher", "C++ · Speicher", 132],
     ["scl", "SCL", 58],
   ];
   let ax = 660 + 600 - 12 - ansichten.reduce((s, a) => s + a[2] + 6, -6);
@@ -133,7 +134,14 @@ function erstelleUi() {
     testfallWechseln(parseInt(ui.testfall.value(), 10));
     ui.testfall.elt.blur();
   });
-  ui.schritt = platziere(createButton("Schritt ▶ (→)"), 1294, 452, 128, "dunkel");
+  ui.zurueck = platziere(createButton("◀"), 1294, 452, 40, "dunkel");
+  ui.zurueck.attribute("title", "Einen Schritt zurück (←)");
+  ui.zurueck.mousePressed(() => {
+    schrittZurueck();
+    ui.zurueck.elt.blur();
+  });
+  ui.schritt = platziere(createButton("Schritt ▶ (→)"), 1340, 452, 82, "dunkel");
+  ui.schritt.attribute("title", "Nächster Schritt (→)");
   ui.schritt.mousePressed(() => {
     if (lauf && lauf.fertig) {
       neuerLauf();
@@ -302,7 +310,7 @@ function aktualisiereUi() {
   });
 
   // Üben
-  for (const el of [ui.testfall, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests]) {
+  for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests]) {
     zeige(el, ueben);
   }
   if (ueben) {
@@ -313,7 +321,8 @@ function aktualisiereUi() {
     klasse(ui.auto, "primaer", !laufAuto);
     klasse(ui.auto, "dunkel", laufAuto);
     sperre(ui.schritt, laufAuto);
-    beschrifte(ui.schritt, lauf && lauf.fertig ? "↺ Nochmal" : "Schritt ▶ (→)");
+    sperre(ui.zurueck, laufAuto || !lauf || lauf.nr === 0);
+    beschrifte(ui.schritt, lauf && lauf.fertig ? "↺ Neu" : "Schritt ▶");
   }
 
   // Prüfung

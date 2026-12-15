@@ -12,10 +12,12 @@
 //    interpreter.js  führt Struktogramme Schritt für Schritt aus, erzeugt C++/SCL
 //    rezepte.js      die sechs Rezepte mit Lücken, Testfällen und Prüfungsaufgaben
 //    ui.js           Knöpfe, Auswahllisten, Eingabefelder
+//    speicher.js     Speicher-Ansicht: C++ mit Zeilenpfeilen und Stack-Frames
 //    sketch.js       Ablauf, Zeichnen (Küche, Struktogramm, PAP, Code, Tabelle)
 //
 //  Bedienung
 //    →        nächster Schritt
+//    ←        ein Schritt zurück
 //    Leertaste probekochen (automatisch) / anhalten
 //    R        Neustart
 //
@@ -162,7 +164,7 @@ const TEMPO = { langsam: 1300, mittel: 650, schnell: 180 };
 // -----------------------------------------------------------------------------
 let stufe = 0;
 let modus = "ueben"; // "ueben" oder "pruefung"
-let ansicht = "struktogramm"; // struktogramm | pap | cpp | scl
+let ansicht = "struktogramm"; // struktogramm | pap | cpp | speicher | scl
 let wahl = {}; // gewählte Lücken {id: index}
 let testfall = 0;
 let tempo = "mittel";
@@ -326,16 +328,17 @@ function aktuelleSpalten() {
 function neuerLauf() {
   const prog = aktuellesProgramm();
   let eingabe;
-  let kueche;
+  let kuecheNeu;
   if (modus === "pruefung") {
     eingabe = aufgabe ? aufgabe.eingabe : {};
-    kueche = kuecheLeer();
+    kuecheNeu = kuecheLeer;
   } else {
     eingabe = rezept().testfaelle[testfall].eingabe;
-    kueche = rezept().kueche();
+    kuecheNeu = rezept().kueche;
   }
+  const kueche = kuecheNeu();
   const z = neuerZustand(eingabe, kueche);
-  lauf = { prog, z, gen: fuehreAus(prog, z), letzter: null, fertig: false, fehler: null, zeilen: [], ergebnis: null, nr: 0 };
+  lauf = { prog, z, gen: fuehreAus(prog, z), letzter: null, fertig: false, fehler: null, zeilen: [], ergebnis: null, nr: 0, eingabe, kuecheNeu, vorher: null };
   lauf.zeilen.push(zeilenSchnappschuss("Start", null));
   laufAuto = false;
 }
@@ -345,6 +348,7 @@ function schritt() {
     return;
   }
   letzterSchritt = millis();
+  lauf.vorher = speicherBild(lauf.z);
   try {
     const r = lauf.gen.next();
     if (r.done) {
@@ -370,6 +374,20 @@ function schritt() {
       console.error(e);
     }
   }
+}
+
+// Einen Schritt zurück: Das Programm läuft deterministisch, also wird es neu
+// gestartet und bis zum vorigen Schritt vorgespult.
+function schrittZurueck() {
+  if (!lauf || lauf.nr === 0) {
+    return;
+  }
+  const ziel = lauf.fertig ? lauf.nr : lauf.nr - 1;
+  neuerLauf();
+  for (let i = 0; i < ziel && !lauf.fertig; i++) {
+    schritt();
+  }
+  laufAuto = false;
 }
 
 function kurzText(k) {
@@ -518,6 +536,10 @@ function keyPressed() {
       neuerLauf();
     }
     schritt();
+    return false;
+  }
+  if (keyCode === LEFT_ARROW) {
+    schrittZurueck();
     return false;
   }
   if (key === " ") {
@@ -676,7 +698,7 @@ function zeichneStatus() {
   if (modus === "pruefung") {
     txt = `Freigabeprüfung „${rezept().rang}“: Rechne das Programm im Kopf durch (Schreibtischtest). ${SERIE_ZIEL} richtige Antworten in Folge ergeben das Prüfsiegel.`;
   } else {
-    txt = "Lücken direkt im Struktogramm wählen · → Schritt · Leertaste probekochen · R Neustart · „Alle Testfälle prüfen“ testet das Rezept";
+    txt = "Lücken direkt im Struktogramm wählen · → Schritt · ← zurück · Leertaste probekochen · R Neustart · „Alle Testfälle prüfen“ testet das Rezept";
   }
   text(txt, 26, 70);
 }
@@ -1187,6 +1209,8 @@ function zeichneRezept() {
     zeichneStruktogrammAnsicht(prog, bereich, aktiv);
   } else if (ansicht === "pap") {
     zeichnePapAnsicht(prog, bereich, aktiv);
+  } else if (ansicht === "speicher") {
+    zeichneSpeicherAnsicht(prog, bereich);
   } else {
     zeichneCodeAnsicht(prog, bereich, aktiv, ansicht);
   }
@@ -1833,7 +1857,7 @@ function codeFarbe(txt) {
   if (t.startsWith("//")) {
     return FARBE.blass;
   }
-  if (/^(if|else|while|for|do|return|int|bool|string|IF|ELSE|END_|WHILE|FOR|REPEAT|UNTIL|FUNCTION|ORGANIZATION_BLOCK|BEGIN|\})/.test(t)) {
+  if (/^(if|else|while|for|do|return|int|bool|string|double|float|char|vector|IF|ELSE|END_|WHILE|FOR|REPEAT|UNTIL|FUNCTION|ORGANIZATION_BLOCK|BEGIN|\})/.test(t)) {
     return FARBE.blau;
   }
   return FARBE.text;
