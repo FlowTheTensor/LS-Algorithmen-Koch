@@ -284,3 +284,60 @@ html.dunkelmodus button.ui.beispiel:hover:not(:disabled) {
 html.dunkelmodus button.ui.beispiel.aktiv {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
+
+/* ---------------------------------------------------------------- */
+/* Code-Labor: Editor mit Zeilennummern                              */
+/* ---------------------------------------------------------------- */
+textarea.ui.editor,
+div.ui.nummern {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.86em;
+  line-height: 1.5;
+  padding: 0.5em 0.6em;
+  margin: 0;
+  white-space: pre;
+  overflow: auto;
+}
+
+textarea.ui.editor {
+  border: 1px solid var(--line);
+  border-left: none;
+  border-radius: 0 0.5em 0.5em 0;
+  background: var(--surface);
+  color: var(--ink);
+  resize: none;
+  tab-size: 4;
+  overflow-wrap: normal;
+}
+
+textarea.ui.editor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+div.ui.nummern {
+  overflow: hidden;
+  text-align: right;
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+  border-right: none;
+  border-radius: 0.5em 0 0 0.5em;
+  background: var(--surface-2);
+  padding-left: 0;
+  padding-right: 0.5em;
+  user-select: none;
+}
+
+/* Aufgabenauswahl in der Leiste */
+select.ui.leiste {
+  height: 2.15em;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  padding: 0 0.8em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+input[type="range"].ui.regler {
+  height: 1.4em;
+}

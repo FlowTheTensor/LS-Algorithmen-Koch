@@ -32,7 +32,7 @@ function layoutUi() {
 }
 
 function setzeEl(p) {
-  const y = p.y >= 56 && !p.el.hasClass("beispiel") ? p.y + LEISTE : p.y;
+  const y = p.y >= 56 && !p.el.hasClass("beispiel") && !p.el.hasClass("leiste") ? p.y + LEISTE : p.y;
   p.el.position(p.x * S, y * S);
   if (p.w) {
     p.el.style("width", p.w * S + "px");
@@ -68,12 +68,18 @@ function erstelleUi() {
   // --- Kopfzeile -------------------------------------------------------------
   ui.logo = platziere(createImg(logoPfad(), "Logo der Jakob-Preh-Schule"), 14, 3, 122, "logo");
   erstelleFarbschemaKnopf();
-  ui.modusUeben = platziere(createButton("Kochen · üben"), 1142, 12, 190, "kopf");
+  ui.modusLabor = platziere(createButton("Code-Labor"), 1004, 12, 146, "kopf");
+  ui.modusLabor.attribute("title", "Eigenen C++-Code Schritt für Schritt ausführen (for-Schleifen, Skript S. 31–32)");
+  ui.modusLabor.mousePressed(() => {
+    modusWechseln("labor");
+    ui.modusLabor.elt.blur();
+  });
+  ui.modusUeben = platziere(createButton("Kochen · üben"), 1158, 12, 176, "kopf");
   ui.modusUeben.mousePressed(() => {
     modusWechseln("ueben");
     ui.modusUeben.elt.blur();
   });
-  ui.modusPruef = platziere(createButton("Freigabeprüfung"), 1340, 12, 196, "kopf");
+  ui.modusPruef = platziere(createButton("Freigabeprüfung"), 1342, 12, 194, "kopf");
   ui.modusPruef.mousePressed(() => {
     modusWechseln("pruefung");
     ui.modusPruef.elt.blur();
@@ -217,6 +223,9 @@ function erstelleUi() {
     }
     ui.reset.elt.blur();
   });
+
+  // --- Code-Labor ----------------------------------------------------------------
+  erstelleLaborUi();
 }
 
 function pruefAktion() {
@@ -282,9 +291,24 @@ function klasse(el, name, an) {
 function aktualisiereUi() {
   befuelleAuswahl();
   const ueben = modus === "ueben";
+  const imLabor = modus === "labor";
 
   klasse(ui.modusUeben, "aktiv", ueben);
-  klasse(ui.modusPruef, "aktiv", !ueben);
+  klasse(ui.modusPruef, "aktiv", modus === "pruefung");
+  klasse(ui.modusLabor, "aktiv", imLabor);
+  aktualisiereLaborUi(imLabor);
+  if (imLabor) {
+    const kochElemente = [...ui.stufen, ...Object.values(ui.ansichten), ...ui.luecken, ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.antwort, ui.pruefen, ui.aufloesung, ui.naechste, ui.andere, ui.reset];
+    for (const el of kochElemente) {
+      zeige(el, false);
+    }
+    return;
+  }
+  zeige(ui.reset, true);
+  ui.stufen.forEach((k) => zeige(k, true));
+  for (const id of Object.keys(ui.ansichten)) {
+    zeige(ui.ansichten[id], true);
+  }
   ui.stufen.forEach((k, i) => {
     klasse(k, "aktiv", i === stufe);
     beschrifte(k, `${i + 1} · ${REZEPTE[i].name}${freigaben[i] ? " ✓" : ""}`);

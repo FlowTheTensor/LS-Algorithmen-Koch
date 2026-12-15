@@ -13,6 +13,7 @@
 //    rezepte.js      die sechs Rezepte mit Lücken, Testfällen und Prüfungsaufgaben
 //    ui.js           Knöpfe, Auswahllisten, Eingabefelder
 //    speicher.js     Speicher-Ansicht: C++ mit Zeilenpfeilen und Stack-Frames
+//    labor-*.js      Code-Labor: eigener C++-Code (Interpreter, Aufgaben, Oberfläche)
 //    sketch.js       Ablauf, Zeichnen (Küche, Struktogramm, PAP, Code, Tabelle)
 //
 //  Bedienung
@@ -163,7 +164,7 @@ const TEMPO = { langsam: 1300, mittel: 650, schnell: 180 };
 // Zustand
 // -----------------------------------------------------------------------------
 let stufe = 0;
-let modus = "ueben"; // "ueben" oder "pruefung"
+let modus = "ueben"; // "ueben", "pruefung" oder "labor" (Code-Labor)
 let ansicht = "struktogramm"; // struktogramm | pap | cpp | speicher | scl
 let wahl = {}; // gewählte Lücken {id: index}
 let testfall = 0;
@@ -225,12 +226,16 @@ function draw() {
     push();
     translate(0, LEISTE);
     zeichneStatus();
-    zeichneKueche();
-    zeichneTabelle();
-    zeichneRezept();
-    zeichneAuftrag();
-    zeichneFreigaben();
-    zeichneStempel();
+    if (modus === "labor") {
+      zeichneLabor();
+    } else {
+      zeichneKueche();
+      zeichneTabelle();
+      zeichneRezept();
+      zeichneAuftrag();
+      zeichneFreigaben();
+      zeichneStempel();
+    }
     zeichneFehlerMeldung();
     pop();
     pop();
@@ -247,6 +252,10 @@ function behandleFehler(err) {
 }
 
 function logik() {
+  if (modus === "labor") {
+    laborLogik();
+    return;
+  }
   if (laufAuto && lauf && !lauf.fertig && millis() - letzterSchritt > TEMPO[tempo]) {
     schritt();
   }
@@ -525,8 +534,11 @@ function freigabenZuruecksetzen() {
 }
 
 function keyPressed() {
-  if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT")) {
+  if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     return;
+  }
+  if (modus === "labor") {
+    return laborTaste();
   }
   if (modus === "pruefung" && !aufloesung) {
     return;
@@ -619,6 +631,10 @@ function absatz(txt, x, y, breite, groesse, farbe, fett) {
 }
 
 function kuerze(txt, breite) {
+  txt = String(txt);
+  if (txt.length > 300) {
+    txt = txt.slice(0, 300); // sehr lange Texte vorher kappen (sonst wird es langsam)
+  }
   if (textWidth(txt) <= breite) {
     return txt;
   }
@@ -661,7 +677,7 @@ function zeichneKopf() {
   textFont(SCHRIFT);
   textSize(13);
   fill(...FARBE.blass);
-  text(rezept().untertitel, 194, 41);
+  text(modus === "labor" ? "Code-Labor: eigenen C++-Code Schritt für Schritt ausführen und den Speicher beobachten" : rezept().untertitel, 194, 41);
 }
 
 function zeichneStufenLeiste() {
@@ -677,11 +693,19 @@ function zeichneStufenLeiste() {
   textStyle(BOLD);
   textSize(15);
   textAlign(LEFT, CENTER);
-  text("Stufe", 26, 56 + LEISTE / 2);
+  const wort = modus === "labor" ? "Aufgabe" : "Stufe";
+  text(wort, 26, 56 + LEISTE / 2);
+  const wortB = textWidth(wort);
   textStyle(NORMAL);
+  if (modus === "labor") {
+    fill(...FARBE.grau);
+    textFont(SCHRIFT);
+    textSize(13);
+    text("Aufgaben zur for-Schleife aus dem Skript „Einführung in C++“", 740, 56 + LEISTE / 2);
+  }
   stroke(...FARBE.akzent);
   strokeWeight(2);
-  const px = 26 + textWidth("Stufe") + 10;
+  const px = 26 + wortB + 10;
   const py = 56 + LEISTE / 2;
   line(px, py - 5, px + 5, py);
   line(px + 5, py, px, py + 5);
@@ -695,7 +719,9 @@ function zeichneStatus() {
   textSize(13);
   textAlign(LEFT, CENTER);
   let txt;
-  if (modus === "pruefung") {
+  if (modus === "labor") {
+    txt = "Code schreiben · „Ausführen“ (Strg+Enter) · → ← Schritt vor/zurück · Leertaste abspielen · „Prüfen“ testet mit mehreren Eingaben";
+  } else if (modus === "pruefung") {
     txt = `Freigabeprüfung „${rezept().rang}“: Rechne das Programm im Kopf durch (Schreibtischtest). ${SERIE_ZIEL} richtige Antworten in Folge ergeben das Prüfsiegel.`;
   } else {
     txt = "Lücken direkt im Struktogramm wählen · → Schritt · ← zurück · Leertaste probekochen · R Neustart · „Alle Testfälle prüfen“ testet das Rezept";

@@ -56,6 +56,50 @@ Die Idee stammt von Werkzeugen wie [Python Tutor](https://pythontutor.com). Dess
 
 Bezug zum **Laborserver**: Die Rezepte arbeiten mit Sensorwerten (Ofen- und Topftemperatur) und Daten vom Kassensystem. Die Anzeigen in der Küche sind mit „→ Laborserver“ beschriftet – genau so werden im 2. Schuljahr Messwerte der Modellanlage verarbeitet.
 
+## Code-Labor: eigener C++-Code Schritt für Schritt
+
+Im Modus **Code-Labor** (Knopf oben rechts) schreiben die Schüler ihren eigenen C++-Quellcode zu den Aufgaben zur **for-Schleife** aus dem Skript „Einführung in C++“ (S. 31 und 32) und verfolgen ihn wie bei Python Tutor:
+
+- **Editor** mit Zeilennummern; Tab rückt ein, Enter übernimmt die Einrückung, **Strg+Enter** führt aus. Der Code wird pro Aufgabe im Browser gespeichert.
+- **Eingabe (cin):** Werte, die das Programm einliest, stehen vorab im Eingabefeld (durch Leerzeichen getrennt). In der Konsole erscheinen sie gelb, wie eingetippt.
+- **Ablauf:** der Code mit zwei Pfeilen (gelb = gerade ausgeführt, rot = als Nächstes), darunter der **Stack** mit allen Variablen. Nicht initialisierte Variablen stehen mit `?` da, geänderte Werte sind gelb hinterlegt, Arrays erscheinen als Kästchen mit Index, jeder Funktionsaufruf bekommt einen eigenen Rahmen (auch bei Rekursion).
+- **Steuerung:** ⏮ ◀ ▶ ⏭, Schieberegler, Pfeiltasten, Leertaste zum Abspielen – auch rückwärts, weil jeder Schritt mit seinem Speicherbild aufgezeichnet wird (bis 3000 Schritte; die Ausgabe ist immer vollständig).
+- **Prüfen:** führt das Programm mit mehreren Testeingaben aus und vergleicht die Ausgabe (z. B. Primzahlen bis 20, bis 2 und bis 50). Beim Getränkeautomaten gibt es nur den Probelauf.
+- **Hinweise zum Programmierstil:** Variablen, die nicht zu Beginn des Blocks deklariert werden (auch `int i` im for-Kopf), `=` statt `==` in einer Bedingung, `;` direkt nach `for (…)` und fehlendes `#include <iomanip>`.
+- **Fehlermeldungen auf Deutsch**, z. B. fehlendes Semikolon (mit der richtigen Zeile), nicht deklarierte Variable („Meinst du summe? Groß-/Kleinschreibung beachten!“), Lesen einer nicht initialisierten Variablen, Index außerhalb des Arrays (mit Verweis auf Skript S. 35), Division durch 0, Endlosschleife (nach 5 Millionen Schritten).
+
+### Aufgaben im Code-Labor
+
+| Skript | Aufgabe | Prüfung |
+|---|---|---|
+| S. 31 | Gerade Zahlen bis 10000 (+ Array) | 2, 4, … 10000 |
+| S. 31 | Durch 5 teilbare Zahlen (+ Array) | 5, 10, … 10000 |
+| S. 31 (optional) | Geldsumme in 10-Cent-Stücken | 1.13 → 11 Stück, 0.5, 0.09 |
+| S. 31 (optional) | Wechselgeld in möglichst wenig Stücken | 53 → 50 + 2 + 1, 88 |
+| S. 31 | Primzahlen bis n | bis 20, bis 2, bis 50 |
+| S. 31 | Primfaktorzerlegung | 12, 360, 97 |
+| S. 32 / 1 | Summe von 1000 bis 950 | 49725 |
+| S. 32 / 2 | Fakultät | 10! = 3628800 |
+| S. 32 / 3 | Dreieck aus 0-en | 5 und 3 Zeilen, nach unten länger |
+| S. 32 / 4 | Getränkeautomat | nur Probelauf |
+| S. 32 / 5 | Dagoberts Dukaten | 1413721 |
+| S. 32 / 6 | Fibonacci-Folge | die ersten 20 Zahlen |
+| S. 32 / 7 | Eulersche Zahl | e ≈ 2.71828 |
+
+Dazu kommt „Eigenes Programm“ für beliebigen Code. Neue Aufgaben werden in `labor-aufgaben.js` ergänzt (Text, Tipp, Vorschlag für die Eingabe, Testfälle).
+
+### Was der Interpreter kann
+
+Der Interpreter (`labor-interpreter.js`) ist eine eigene Umsetzung für den Umfang des Unterrichts und läuft komplett im Browser – es wird kein Code an einen Server geschickt:
+
+- Datentypen `int`, `short`, `long`, `long long`, `unsigned`, `char`, `bool`, `float`, `double`, `string`, `const`; Arrays mit einer und zwei Dimensionen samt Initialisierungsliste
+- `cin >>`, `cout <<` mit `endl`, `\n`, `fixed`, `scientific`, `setprecision`, `setw`, `setfill`, `left`, `right`
+- `if`/`else`, `switch`/`case`, `for` (auch mit Komma und foreach über Arrays), `while`, `do`-`while`, `break`, `continue`
+- eigene Funktionen mit Prototyp, Rückgabewert, call by value, Referenzparametern (`int &a`) und Array-Parametern, Rekursion; `sqrt`, `pow`, `abs`, `fabs`, `floor`, `ceil`, `round`, `min`, `max`, `rand`, `srand`, `time`
+- verhält sich wie C++: Ganzzahl-Division schneidet ab, `int` läuft bei 2147483647 über, `double` wird mit 6 gültigen Stellen ausgegeben, `true` erscheint als `1`
+
+Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – dafür erscheint eine verständliche Meldung. Die Ausgaben wurden mit g++ verglichen (Summe, Fakultät, Primzahlen, Primfaktoren, Fibonacci, Eulerzahl, Dagobert, Dreieck, Arrays, Getränkeautomat, Funktionen, do-while: alle identisch).
+
 ## Die sechs Freigabestufen
 
 | Stufe | Thema | Rezept | Freigabe als | Was man lernt |
@@ -110,6 +154,8 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | Tempo | langsam, mittel, schnell |
 | „Alle Testfälle prüfen“ | Funktionsprüfung des Rezepts |
 | **Enter** in der Prüfung | Antwort prüfen bzw. nächste Aufgabe |
+| Code-Labor: **Strg+Enter** | Programm ausführen |
+| Code-Labor: **→ / ←**, Pos1 / Ende, Leertaste | Schritt vor / zurück, Anfang / Ende, abspielen |
 | Mond / Sonne oben rechts | dunkles oder helles Farbschema; die Wahl wird im Browser gespeichert und gilt für alle Lernsituationen |
 
 ## Ideen für den Unterricht
@@ -137,6 +183,9 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | `interpreter.js` | führt Struktogramme Schritt für Schritt aus (Generator), Variablen mit Geltungsbereich, erzeugt C++- und SCL-Code – reines JavaScript, ohne p5 |
 | `rezepte.js` | die sechs Rezepte: Lücken, Testfälle, Küchenaktionen, Spalten der Variablentabelle, Aufgabengeneratoren der Freigabeprüfung |
 | `ui.js` | Knöpfe, Auswahllisten (auch die Lücken im Struktogramm), Eingabefelder |
+| `labor-interpreter.js` | Code-Labor: C++-Interpreter (Lexer, Parser, Ausführung als Generator, Aufzeichnung jedes Schritts) – reines JavaScript, ohne p5 |
+| `labor-aufgaben.js` | Code-Labor: Aufgaben zur for-Schleife (Skript S. 31–32) mit Testfällen |
+| `labor.js` | Code-Labor: Editor, Ablauf mit Pfeilen, Stack, Konsole, Prüfung |
 | `speicher.js` | Ansicht „C++ · Speicher“: Zeilenpfeile, Stack-Rahmen, Listen, cout-Ausgabe |
 | `sketch.js` | Ablauf, Zeichnen: Küche, Struktogramm, PAP, Code, Variablentabelle |
 | `assets/logo-jps.png` | Logo der Jakob-Preh-Schule |
