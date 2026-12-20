@@ -337,9 +337,8 @@ function aufrufText(k, zuweisung) {
 // Variablen, die in einem Block (main oder Funktion) angelegt werden
 // -----------------------------------------------------------------------------
 // Richtlinie im Unterricht: In C++ werden alle Variablen direkt zu Beginn von
-// main() bzw. der Funktion deklariert. Ausnahme: die Laufvariable einer
-// bereichsbasierten for-Schleife (for (string b : liste)) – sie muss im
-// Schleifenkopf stehen.
+// main() bzw. der Funktion deklariert. Ausnahme: Schleifenvariablen
+// (for (int i = …) und for (string b : liste)) stehen im Schleifenkopf.
 function deklarationen(liste, aus) {
   const out = aus || [];
   const dazu = (name, typ) => {
@@ -354,8 +353,6 @@ function deklarationen(liste, aus) {
       dazu(k.ziel, k.typ);
     } else if (k.t === "aufruf" && k.neu && k.ziel) {
       dazu(k.ziel, k.typ);
-    } else if (k.t === "fuer") {
-      dazu(k.var, "int");
     }
     for (const feld of ["ja", "nein", "rumpf"]) {
       if (k[feld]) {
@@ -429,7 +426,7 @@ function cppZeilen(prog) {
         {
           const sw = schrittweite(k);
           const weiter = sw === 1 ? `${k.var}++` : sw === -1 ? `${k.var}--` : `${k.var} ${sw > 0 ? "+=" : "-="} ${Math.abs(sw)}`;
-          zeile(`for (${k.var} = ${k.von}; ${k.var} ${fuerVergleich(k)} ${k.bis}; ${weiter}) {`, k, t);
+          zeile(`for (int ${k.var} = ${k.von}; ${k.var} ${fuerVergleich(k)} ${k.bis}; ${weiter}) {`, k, t);
         }
         block(k.rumpf, t + 1);
         zeile("}", k, t);

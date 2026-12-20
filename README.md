@@ -32,15 +32,14 @@ Im erzeugten C++-Code stehen **alle Variablen direkt am Anfang** von `main()` bz
 int main() {
     int anzahl;
     int teller;
-    int i;
 
     cin >> anzahl;   // Kassensystem
     teller = 0;
-    for (i = 1; i <= anzahl; i++) {
+    for (int i = 1; i <= anzahl; i++) {
         ...
 ```
 
-Auch der Zähler der Zählschleife wird oben deklariert. Einzige Ausnahme ist die Laufvariable der Schleife über eine Liste (`for (string b : bestellungen)`): Sie muss in C++ im Schleifenkopf stehen. Eine Liste vom Kassensystem wird mit `einlesen(liste);` gefüllt.
+Ausnahme sind Schleifenvariablen: Sie werden im Schleifenkopf deklariert, sowohl der Zähler der Zählschleife (`for (int i = 1; …)`) als auch die Laufvariable der Schleife über eine Liste (`for (string b : bestellungen)`). Eine Liste vom Kassensystem wird mit `einlesen(liste);` gefüllt.
 
 ### Speicher-Ansicht
 

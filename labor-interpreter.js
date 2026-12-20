@@ -864,7 +864,8 @@ class CppParser {
       init = this.deklarationRest(typ, zeile, false);
       this.hinweise.push({
         zeile,
-        text: `${init.vars.map((v) => v.name).join(", ")} wird im for-Kopf deklariert. Richtlinie: zu Beginn von main() deklarieren und hier nur zuweisen (for (${init.vars[0].name} = …; …)).`,
+        text: `Die Laufvariable ${init.vars.map((v) => v.name).join(", ")} der for-Schleife steht im Schleifenkopf – das ist die erlaubte Ausnahme der Richtlinie.`,
+        info: true,
       });
     } else {
       if (!this.ist(";")) {
