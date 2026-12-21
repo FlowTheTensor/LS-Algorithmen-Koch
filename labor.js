@@ -52,6 +52,7 @@ function laborEditorAndocken() {
     laborEditorEltern.appendChild(ui.lBox.elt);
   }
   laborEditorEltern = null;
+  laborVorschlagSchliessen();
   labor.anzeige = "";
   if (ui.lAbdocken) beschrifte(ui.lAbdocken, "↗ Abdocken");
   if (fenster && !fenster.closed) fenster.close();
@@ -68,6 +69,7 @@ function laborEditorAbdocken() {
     return;
   }
   laborEditorFenster = fenster;
+  laborVorschlagSchliessen();
   laborEditorEltern = ui.lBox.elt.parentNode;
   beschrifte(ui.lAbdocken, "↙ Andocken");
   const doc = fenster.document;
@@ -279,7 +281,16 @@ function erstelleLaborUi() {
   ui.lEditor.attribute("wrap", "off");
   ui.lEditor.attribute("aria-label", "C++-Quellcode");
   ui.lEditor.elt.addEventListener("input", laborCodeGeaendert);
-  ui.lEditor.elt.addEventListener("scroll", laborEditorScroll);
+  ui.lEditor.elt.addEventListener("input", (ev) => {
+    if (!ev.isComposing) laborVorschlaegeAnzeigen();
+  });
+  ui.lEditor.elt.addEventListener("compositionend", laborVorschlaegeAnzeigen);
+  ui.lEditor.elt.addEventListener("blur", laborVorschlagSchliessen);
+  ui.lEditor.elt.addEventListener("click", laborVorschlagSchliessen);
+  ui.lEditor.elt.addEventListener("scroll", () => {
+    laborVorschlagSchliessen();
+    laborEditorScroll();
+  });
   ui.lEditor.elt.addEventListener("keydown", laborEditorTaste);
   // Auch über der Zeilennummernspalte lässt sich der Editor scrollen.
   ui.lBox.elt.addEventListener("wheel", (ev) => {
@@ -414,13 +425,66 @@ function laborEditorScroll() {
   ui.lWerteInnen.elt.style.transform = `translateY(${-y}px)`;
 }
 
-// Tab rückt ein, Enter übernimmt die Einrückung, Strg+Enter führt aus
+// Erkennt Zeichen in Kommentaren und Zeichenketten beim Ergänzen von Klammern.
+function laborKlammerKontext(text, bis, start = -1) {
+  let zustand = "code";
+  let tiefe = 0;
+  for (let i = 0; i < bis; i++) {
+    const c = text[i], n = text[i + 1];
+    if (zustand === "zeile") {
+      if (c === "\n") zustand = "code";
+    } else if (zustand === "block") {
+      if (c === "*" && n === "/") { zustand = "code"; i++; }
+    } else if (zustand === '"' || zustand === "'") {
+      if (c === "\\") i++;
+      else if (c === zustand || c === "\n") zustand = "code";
+    } else if (c === "/" && n === "/") {
+      zustand = "zeile"; i++;
+    } else if (c === "/" && n === "*") {
+      zustand = "block"; i++;
+    } else if (c === '"' || c === "'") {
+      zustand = c;
+    } else if (start >= 0 && i >= start) {
+      if (c === "{") tiefe++;
+      if (c === "}" && --tiefe === 0) return { zustand, schluss: i };
+    }
+  }
+  return { zustand, schluss: -1 };
+}
+
+// Tab rückt ein, Enter formatiert Blöcke, Strg+Enter führt aus
 function laborEditorTaste(ev) {
+  if (laborVorschlagTaste(ev)) return;
   const ta = ui.lEditor.elt;
+  const a = ta.selectionStart;
+  const e = ta.selectionEnd;
+  const text = ta.value;
+  const kontext = laborKlammerKontext(text, a).zustand;
+  const ersetzen = (von, bis, ersatz, cursorVon, cursorBis = cursorVon) => {
+    ev.preventDefault();
+    ta.setRangeText(ersatz, von, bis, "preserve");
+    ta.setSelectionRange(cursorVon, cursorBis);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  };
   if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
     ev.preventDefault();
     laborStarten();
     return;
+  }
+  if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && kontext === "code") {
+    if (ev.key === "(") {
+      ersetzen(a, e, "(" + text.slice(a, e) + ")", a + 1, e + 1);
+      return;
+    }
+    if (ev.key === ")" && a === e && text[a] === ")") {
+      ev.preventDefault();
+      ta.setSelectionRange(a + 1, a + 1);
+      return;
+    }
+    if (ev.key === "Backspace" && a === e && text[a - 1] === "(" && text[a] === ")") {
+      ersetzen(a - 1, a + 1, "", a - 1);
+      return;
+    }
   }
   if (ev.key === "Tab") {
     ev.preventDefault();
@@ -432,13 +496,28 @@ function laborEditorTaste(ev) {
     return;
   }
   if (ev.key === "Enter") {
-    const a = ta.selectionStart;
     const zeilenStart = ta.value.lastIndexOf("\n", a - 1) + 1;
-    const einzug = ta.value.slice(zeilenStart, a).match(/^\s*/)[0] + (ta.value[a - 1] === "{" ? "    " : "");
-    ev.preventDefault();
-    ta.value = ta.value.slice(0, a) + "\n" + einzug + ta.value.slice(ta.selectionEnd);
-    ta.selectionStart = ta.selectionEnd = a + 1 + einzug.length;
-    ta.dispatchEvent(new Event("input"));
+    const zeilenAnfang = text.slice(zeilenStart, a);
+    const basis = zeilenAnfang.match(/^[ \t]*/)[0];
+    const offen = zeilenAnfang.match(/\{[ \t]*$/);
+    const rest = text.slice(e).split("\n", 1)[0];
+    if (kontext === "code" && a === e && offen && /^[ \t]*(?:}|$)/.test(rest)) {
+      const start = zeilenStart + offen.index;
+      const schluss = laborKlammerKontext(text, text.length, start).schluss;
+      const innen = basis + "    ";
+      const direktZu = rest.match(/^[ \t]*}/);
+      if (direktZu) {
+        ersetzen(a, a + direktZu[0].length, "\n" + innen + "\n" + basis + "}", a + 1 + innen.length);
+      } else {
+        const zuStart = schluss >= 0 ? text.lastIndexOf("\n", schluss - 1) + 1 : -1;
+        const vorhandenerBlock = zuStart > a && text.slice(zuStart, schluss) === basis;
+        const zusatz = vorhandenerBlock ? "" : "\n" + basis + "}";
+        ersetzen(a, e, "\n" + innen + zusatz, a + 1 + innen.length);
+      }
+      return;
+    }
+    const einzug = basis + (kontext === "code" && offen ? "    " : "");
+    ersetzen(a, e, "\n" + einzug, a + 1 + einzug.length);
   }
 }
 

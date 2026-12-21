@@ -531,6 +531,44 @@ textarea.le-text {
   tab-size: 4;
 }
 
+/* Vorschläge am Cursor */
+.le-vorschlaege {
+  position: fixed;
+  z-index: 100;
+  min-width: 190px;
+  max-width: 320px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font: 14px "JetBrains Mono", Consolas, monospace;
+}
+
+.le-vorschlaege [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.le-vorschlaege [role="option"].aktiv {
+  background: var(--accent);
+  color: white;
+}
+
+.le-vorschlaege small {
+  opacity: 0.75;
+  font-size: 0.85em;
+}
+
 /* Separates Fenster des Code-Labors */
 html.editor-fenster,
 html.editor-fenster body {
