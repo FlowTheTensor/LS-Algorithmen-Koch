@@ -41,9 +41,13 @@ const labor = {
 // So bleiben Text, Markierungen und Eingabeereignisse unmittelbar erhalten.
 let laborEditorFenster = null;
 let laborEditorEltern = null;
+let laborFensterSteuerung = null;
+let laborLetzteLogik = 0;
 
 function laborEditorAndocken() {
   const fenster = laborEditorFenster;
+  if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
+  laborFensterSteuerung = null;
   laborEditorFenster = null;
   if (laborEditorEltern && ui.lBox.elt.parentNode !== laborEditorEltern) {
     laborEditorEltern.appendChild(ui.lBox.elt);
@@ -84,26 +88,97 @@ function laborEditorAbdocken() {
   const titel = doc.createElement("strong");
   titel.textContent = "Code-Labor · Editor";
   leiste.appendChild(titel);
-  const knopf = (text, aktion) => {
+  const knopf = (text, aktion, ziel = leiste, titel = text) => {
     const el = doc.createElement("button");
     el.type = "button";
     el.className = "ui";
     el.textContent = text;
+    el.title = titel;
     el.addEventListener("click", aktion);
-    leiste.appendChild(el);
+    ziel.appendChild(el);
     return el;
   };
   knopf("A−", () => laborSchrift(labor.schrift - 0.1));
   knopf("A+", () => laborSchrift(labor.schrift + 0.1));
   knopf("▶ Ausführen", laborStarten);
   knopf("↙ Andocken", laborEditorAndocken);
-  doc.body.replaceChildren(leiste, ui.lBox.elt);
+  const steuerung = doc.createElement("footer");
+  steuerung.className = "editor-fenster-steuerung";
+  const gehe = (schritt) => {
+    labor.auto = false;
+    laborGehe(schritt);
+    laborFensterAktualisieren();
+  };
+  const anfang = knopf("⏮", () => gehe(0), steuerung, "Zum Anfang");
+  const zurueck = knopf("◀", () => gehe(labor.schritt - 1), steuerung, "Ein Schritt zurück");
+  const weiter = knopf("▶", () => gehe(labor.schritt + 1), steuerung, "Ein Schritt weiter");
+  const ende = knopf("⏭", () => gehe(Infinity), steuerung, "Zum Ende");
+  const auto = knopf("▶▶", () => { laborAutoUmschalten(); laborFensterAktualisieren(); }, steuerung, "Abspielen / anhalten");
+  const regler = doc.createElement("input");
+  regler.type = "range";
+  regler.min = "0";
+  regler.max = "0";
+  regler.value = "0";
+  regler.setAttribute("aria-label", "Programmschritt");
+  regler.addEventListener("input", () => gehe(Number(regler.value)));
+  steuerung.appendChild(regler);
+  const status = doc.createElement("span");
+  status.className = "editor-fenster-status";
+  status.setAttribute("aria-live", "off");
+  steuerung.appendChild(status);
+  laborFensterSteuerung = { anfang, zurueck, weiter, ende, auto, regler, status, timer: null };
+  // Das Hauptfenster kann im Hintergrund seine Bildanimation anhalten.
+  laborFensterSteuerung.timer = fenster.setInterval(() => {
+    if (performance.now() - laborLetzteLogik > 120 && modus === "labor") laborLogik();
+    laborFensterAktualisieren();
+    if (modus === "labor") laborEditorAnzeige();
+  }, 100);
+  doc.addEventListener("keydown", (ev) => {
+    if (ev.altKey && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(ev.key)) {
+      gehe(ev.key === "ArrowLeft" ? labor.schritt - 1 : ev.key === "ArrowRight" ? labor.schritt + 1 : ev.key === "Home" ? 0 : Infinity);
+      ev.preventDefault();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.code === "Space") {
+      ev.preventDefault();
+      laborAutoUmschalten();
+      laborFensterAktualisieren();
+      return;
+    }
+    if (ev.target === ui.lEditor.elt || ["INPUT", "BUTTON"].includes(ev.target.tagName)) return;
+    if (ev.key === "ArrowLeft") gehe(labor.schritt - 1);
+    else if (ev.key === "ArrowRight") gehe(labor.schritt + 1);
+    else if (ev.key === "Home") gehe(0);
+    else if (ev.key === "End") gehe(Infinity);
+    else if (ev.key === " ") laborAutoUmschalten();
+    else return;
+    ev.preventDefault();
+    laborFensterAktualisieren();
+  });
+  steuerung.title = "Pfeiltasten für Schritte außerhalb des Editors. Im Editor: Alt+Pfeil für Schritte, Strg+Leertaste für Wiedergabe.";
+  doc.body.replaceChildren(leiste, ui.lBox.elt, steuerung);
+  laborFensterAktualisieren();
   const beimSchliessen = () => {
     if (laborEditorFenster === fenster) laborEditorAndocken();
   };
   fenster.addEventListener("pagehide", beimSchliessen, { once: true });
   labor.anzeige = "";
   ui.lEditor.elt.focus();
+}
+
+function laborFensterAktualisieren() {
+  if (!laborFensterSteuerung) return;
+  const s = laborFensterSteuerung;
+  const n = laborSchritte();
+  const hat = !!labor.lauf && !labor.geaendert && n > 0;
+  s.anfang.disabled = s.zurueck.disabled = !hat || labor.schritt === 0;
+  s.weiter.disabled = s.ende.disabled = !hat || labor.schritt >= n - 1;
+  s.regler.disabled = !hat;
+  s.regler.max = String(Math.max(0, n - 1));
+  s.regler.value = String(labor.schritt);
+  s.auto.textContent = labor.auto ? "■" : "▶▶";
+  const text = labor.geaendert ? "Code geändert · neu ausführen" : hat ? `Schritt ${labor.schritt + 1} / ${n}` : "Noch nicht ausgeführt";
+  if (s.status.textContent !== text) s.status.textContent = text;
 }
 
 window.addEventListener("pagehide", () => {
@@ -569,6 +644,7 @@ function laborPruefen() {
 
 // pro Bild ein Stück weiterrechnen, damit die Seite nicht einfriert
 function laborLogik() {
+  laborLetzteLogik = performance.now();
   if (labor.lauf && !labor.lauf.fertig) {
     labor.lauf.weiter(150000);
   }
