@@ -282,6 +282,28 @@ function erstelleLaborUi() {
   ui.lEditor.elt.addEventListener("input", laborCodeGeaendert);
   ui.lEditor.elt.addEventListener("scroll", laborEditorScroll);
   ui.lEditor.elt.addEventListener("keydown", laborEditorTaste);
+  // Auch über der Zeilennummernspalte lässt sich der Editor scrollen.
+  ui.lBox.elt.addEventListener("wheel", (ev) => {
+    const ta = ui.lEditor.elt;
+    if (ev.target === ta) return;
+    const faktor = ev.deltaMode === 1 ? 20 : ev.deltaMode === 2 ? ta.clientHeight : 1;
+    const vorher = ta.scrollTop;
+    ta.scrollTop += ev.deltaY * faktor;
+    ta.scrollLeft += ev.deltaX * faktor;
+    if (ta.scrollTop !== vorher || ev.deltaX) ev.preventDefault();
+  }, { passive: false });
+  const scrollbarAnpassen = () => {
+    const ta = ui.lEditor.elt;
+    if (ta.offsetWidth) {
+      flaeche.elt.style.setProperty("--le-scrollbar", `${ta.offsetWidth - ta.clientWidth}px`);
+      flaeche.elt.style.setProperty("--le-scrollbar-unten", `${ta.offsetHeight - ta.clientHeight}px`);
+    }
+  };
+  if (typeof ResizeObserver !== "undefined") {
+    const beobachter = new ResizeObserver(scrollbarAnpassen);
+    beobachter.observe(ui.lEditor.elt);
+  }
+  scrollbarAnpassen();
 
   // --- Schrittsteuerung unter dem Editor -----------------------------------------
   ui.lAnfang = platziere(createButton("⏮"), 40, L_STEUER_Y, 44, "dunkel");

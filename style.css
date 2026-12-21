@@ -384,11 +384,14 @@ div.ui.laboreditor:focus-within {
   display: none;
   position: absolute;
   top: 0;
-  right: 0;
-  bottom: 0;
+  right: var(--le-scrollbar, 0px);
+  bottom: var(--le-scrollbar-unten, 0px);
   width: 15em;
   overflow: hidden;
   pointer-events: none;
+  z-index: 2;
+  background: var(--surface);
+  border-left: 1px dashed var(--line);
 }
 
 .le-mit-werten .le-werte {
@@ -396,7 +399,7 @@ div.ui.laboreditor:focus-within {
 }
 
 .le-mit-werten textarea.le-text {
-  width: calc(100% - 15em);
+  padding-right: calc(15em + 0.8em);
 }
 
 .le-werte-innen {
@@ -482,6 +485,10 @@ div.ui.laboreditor:focus-within {
   will-change: transform;
 }
 
+.le-mit-werten .le-marken {
+  right: calc(15em + var(--le-scrollbar, 0px));
+}
+
 .le-balken {
   position: absolute;
   left: 0;
@@ -518,6 +525,8 @@ textarea.le-text {
   padding: 0.5em 0.8em;
   white-space: pre;
   overflow: auto;
+  scrollbar-gutter: stable;
+  z-index: 1;
   overflow-wrap: normal;
   tab-size: 4;
 }
