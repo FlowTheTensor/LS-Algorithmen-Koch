@@ -127,6 +127,7 @@ function laborVorschlagUebernehmen(i) {
   const s = laborVorschlagBox;
   if (!s) return;
   const name = s.liste[i].name;
+  laborVerlaufMerken();
   s.ta.setRangeText(name, s.von, s.bis, "end");
   const ta = s.ta;
   laborVorschlagSchliessen();

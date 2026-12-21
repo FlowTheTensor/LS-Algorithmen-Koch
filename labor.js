@@ -43,6 +43,75 @@ let laborEditorEltern = null;
 let laborFensterSteuerung = null;
 let laborLetzteLogik = 0;
 
+// Eigener Verlauf erfasst auch Ergänzungen, die der Editor selbst einfügt.
+const laborVerlauf = { eintraege: [], index: 0, gruppe: null, anwendung: false };
+
+function laborVerlaufBild() {
+  const ta = ui.lEditor.elt;
+  return { text: ta.value, start: ta.selectionStart, ende: ta.selectionEnd };
+}
+
+function laborVerlaufStart() {
+  laborVerlauf.eintraege = [laborVerlaufBild()];
+  laborVerlauf.index = 0;
+  laborVerlauf.gruppe = null;
+  laborVorschlagSchliessen();
+}
+
+function laborVerlaufMerken() {
+  const v = laborVerlauf;
+  const bild = laborVerlaufBild();
+  if (v.eintraege[v.index] && v.eintraege[v.index].text === bild.text) {
+    v.eintraege[v.index] = bild;
+  }
+}
+
+function laborVerlaufErfassen(ev) {
+  const v = laborVerlauf;
+  if (v.anwendung) return;
+  const bild = laborVerlaufBild(), alt = v.eintraege[v.index];
+  if (!alt) { laborVerlaufStart(); return; }
+  if (alt.text === bild.text) return;
+  const jetzt = performance.now();
+  const art = ev.inputType || "";
+  const zusammen = art === "insertText" && ev.data && ev.data.length === 1 &&
+    v.gruppe && v.gruppe.art === art && jetzt - v.gruppe.zeit < 750 &&
+    alt.start === alt.ende && alt.start === v.gruppe.cursor && v.index > 0;
+  v.eintraege.splice(v.index + 1);
+  if (zusammen) v.eintraege[v.index] = bild;
+  else {
+    v.eintraege.push(bild);
+    v.index++;
+    if (v.eintraege.length > 200) { v.eintraege.shift(); v.index--; }
+  }
+  v.gruppe = art === "insertText" && ev.data && /\w/.test(ev.data)
+    ? { art, zeit: jetzt, cursor: bild.start } : null;
+}
+
+function laborVerlaufGehe(richtung) {
+  const v = laborVerlauf;
+  const index = v.index + richtung;
+  if (index < 0 || index >= v.eintraege.length) return;
+  const bild = v.eintraege[index], ta = ui.lEditor.elt;
+  v.index = index;
+  v.gruppe = null;
+  v.anwendung = true;
+  ta.value = bild.text;
+  ta.setSelectionRange(bild.start, bild.ende);
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  v.anwendung = false;
+  laborVorschlagSchliessen();
+}
+
+function laborVerlaufTaste(ev) {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return false;
+  const taste = ev.key.toLowerCase();
+  if (taste !== "z" && taste !== "y") return false;
+  ev.preventDefault();
+  laborVerlaufGehe(taste === "y" || ev.shiftKey ? 1 : -1);
+  return true;
+}
+
 function laborEditorAndocken() {
   const fenster = laborEditorFenster;
   if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
@@ -236,8 +305,9 @@ function erstelleLaborUi() {
   ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
   ui.lVorlage.mousePressed(() => {
     if (window.confirm("Deinen Code für diese Aufgabe löschen und mit der Vorlage neu beginnen?")) {
+      laborVerlaufMerken();
       ui.lEditor.value(LABOR_VORLAGE);
-      laborCodeGeaendert();
+      ui.lEditor.elt.dispatchEvent(new Event("input", { bubbles: true }));
     }
     ui.lVorlage.elt.blur();
   });
@@ -280,6 +350,13 @@ function erstelleLaborUi() {
   ui.lEditor.attribute("autocomplete", "off");
   ui.lEditor.attribute("wrap", "off");
   ui.lEditor.attribute("aria-label", "C++-Quellcode");
+  ui.lEditor.elt.addEventListener("beforeinput", (ev) => {
+    if (ev.inputType === "historyUndo" || ev.inputType === "historyRedo") {
+      ev.preventDefault();
+      laborVerlaufGehe(ev.inputType === "historyUndo" ? -1 : 1);
+    } else laborVerlaufMerken();
+  });
+  ui.lEditor.elt.addEventListener("input", laborVerlaufErfassen);
   ui.lEditor.elt.addEventListener("input", laborCodeGeaendert);
   ui.lEditor.elt.addEventListener("input", (ev) => {
     if (!ev.isComposing) laborVorschlaegeAnzeigen();
@@ -385,6 +462,7 @@ function laborAufgabeWechseln(i) {
     // ohne Speicher: Vorlage
   }
   ui.lEditor.value(code !== null ? code : LABOR_VORLAGE);
+  laborVerlaufStart();
   ui.lEingabe.value(eingabe !== null ? eingabe : a.eingabe || "");
   if (ui.lAufgabe.value() !== String(i)) {
     ui.lAufgabe.selected(String(i));
@@ -454,6 +532,8 @@ function laborKlammerKontext(text, bis, start = -1) {
 
 // Tab rückt ein, Enter formatiert Blöcke, Strg+Enter führt aus
 function laborEditorTaste(ev) {
+  laborVerlaufMerken();
+  if (laborVerlaufTaste(ev)) return;
   if (laborVorschlagTaste(ev)) return;
   const ta = ui.lEditor.elt;
   const a = ta.selectionStart;
