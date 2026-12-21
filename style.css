@@ -3,6 +3,16 @@
    Papierweiß, Logo-Schwarz, Schul-Rot als Akzent, Senf als 2. Akzent
    Schriften: Quicksand (Titel), Inter (Text), JetBrains Mono (Zahlen)
    ===================================================================== */
+/* Keine Ligaturen: >=, <=, != usw. sollen als zwei Zeichen erscheinen */
+html,
+input,
+textarea,
+select,
+button {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
+}
+
 :root {
   --bg: #fbf9f5;
   --surface: #ffffff;

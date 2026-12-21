@@ -262,8 +262,22 @@ function windowResized() {
   layoutUi();
 }
 
+// Schrift-Ligaturen abschalten: JetBrains Mono würde sonst z. B. >= oder !=
+// zu einem einzigen Zeichen verschmelzen. Ein winziger Zeichenabstand
+// unterdrückt das (der Zustand der Zeichenfläche wird bei Größenänderung
+// zurückgesetzt, deshalb in jedem Bild).
+function ligaturenAus() {
+  const ctx = drawingContext;
+  if ("letterSpacing" in ctx) {
+    ctx.letterSpacing = "0.01px";
+  } else if ("textRendering" in ctx) {
+    ctx.textRendering = "optimizeSpeed";
+  }
+}
+
 function draw() {
   try {
+    ligaturenAus();
     logik();
     background(...FARBE.papier);
     push();

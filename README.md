@@ -106,7 +106,7 @@ Dazu kommt „Eigenes Programm“ für beliebigen Code. Neue Aufgaben werden in 
 Der Interpreter (`labor-interpreter.js`) ist eine eigene Umsetzung für den Umfang des Unterrichts und läuft komplett im Browser – es wird kein Code an einen Server geschickt:
 
 - Datentypen `int`, `short`, `long`, `long long`, `unsigned`, `char`, `bool`, `float`, `double`, `string`, `const`; Arrays mit einer und zwei Dimensionen samt Initialisierungsliste
-- `cin >>`, `cout <<` mit `endl`, `\n`, `fixed`, `scientific`, `setprecision`, `setw`, `setfill`, `left`, `right`
+- `cin >>`, `cout <<` mit `"\n"` (`endl` geht auch, gibt aber den Hinweis, `"\n"` zu verwenden), `fixed`, `scientific`, `setprecision`, `setw`, `setfill`, `left`, `right`
 - `if`/`else`, `switch`/`case`, `for` (auch mit Komma und foreach über Arrays), `while`, `do`-`while`, `break`, `continue`
 - eigene Funktionen mit Prototyp, Rückgabewert, call by value, Referenzparametern (`int &a`) und Array-Parametern, Rekursion; `sqrt`, `pow`, `abs`, `fabs`, `floor`, `ceil`, `round`, `min`, `max`, `rand`, `srand`, `time`
 - verhält sich wie C++: Ganzzahl-Division schneidet ab, `int` läuft bei 2147483647 über, `double` wird mit 6 gültigen Stellen ausgegeben, `true` erscheint als `1`

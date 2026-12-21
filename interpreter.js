@@ -401,7 +401,7 @@ function cppZeilen(prog) {
         }
         break;
       case "aus":
-        zeile(`cout << ${k.ausdruck.split(",").map((s) => s.trim()).join(' << " " << ')} << endl;`, k, t);
+        zeile(`cout << ${k.ausdruck.split(",").map((s) => s.trim()).join(' << " " << ')} << "\\n";`, k, t);
         break;
       case "wenn":
         zeile(`if (${k.bed || "???"}) {`, k, t);

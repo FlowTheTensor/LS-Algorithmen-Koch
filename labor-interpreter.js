@@ -8,7 +8,8 @@
 //  Unterstützt:
 //    Datentypen   int, short, long, long long, unsigned, char, bool, float,
 //                 double, string, const; Arrays (1- und 2-dimensional)
-//    Ein-/Ausgabe cin >> …, cout << … mit endl, "\n", fixed, scientific,
+//    Ein-/Ausgabe cin >> …, cout << … mit "\n" (endl geht auch, gibt aber
+//                 einen Richtlinien-Hinweis), fixed, scientific,
 //                 setprecision(n), setw(n), setfill(c), left, right
 //    Kontrolle    if/else, switch/case, for, foreach über Arrays, while,
 //                 do-while, break, continue, return
@@ -983,6 +984,10 @@ class CppParser {
       const m = this.akt();
       if (m.t === "wort" && MANIPULATOREN.has(m.v) && !this.suche(m.v)) {
         this.nimm();
+        if (m.v === "endl" && !this.endlHinweis) {
+          this.endlHinweis = true;
+          this.hinweise.push({ zeile: m.zeile, text: 'Richtlinie: Für den Zeilenumbruch "\\n" verwenden statt endl, z. B. cout << summe << "\\n";' });
+        }
         if (["setprecision", "setw", "setfill"].includes(m.v)) {
           if (!this.t.some((x) => x.t === "pre" && /iomanip/.test(x.v)) && !this.iomanipHinweis) {
             this.iomanipHinweis = true;
