@@ -1527,9 +1527,9 @@ class CppMaschine {
     }
     throw new CppFehler(`Die Variable „${name}“ gibt es hier nicht (mehr) – sie ist außerhalb ihres Blocks.`, zeile);
   }
-  anlegen(name, typ, wert, param) {
+  anlegen(name, typ, wert, param, zeile) {
     const r = this.aktRahmen() || this.global;
-    const v = { name, typ, wert, param: !!param };
+    const v = { name, typ, wert, param: !!param, zeile };
     r.bereiche[r.bereiche.length - 1].push(v);
     return v;
   }
@@ -2048,12 +2048,12 @@ class CppMaschine {
       const w = werte[i];
       if (w.verweis) {
         // Verweis: gleicher Speicher wie die übergebene Variable
-        rahmen.bereiche[0].push({ name: p.name, typ: w.verweis.typ, param: true, verweisAuf: w.verweis.name, get wert() { return w.verweis.wert; }, set wert(x) { w.verweis.wert = x; } });
+        rahmen.bereiche[0].push({ name: p.name, typ: w.verweis.typ, param: true, zeile: p.zeile, verweisAuf: w.verweis.name, get wert() { return w.verweis.wert; }, set wert(x) { w.verweis.wert = x; } });
       } else if (w.verweisOrt) {
         const o = w.verweisOrt;
-        rahmen.bereiche[0].push({ name: p.name, typ: o.typ, param: true, verweisAuf: o.name, get wert() { return o.lese(); }, set wert(x) { o.schreibe(x); } });
+        rahmen.bereiche[0].push({ name: p.name, typ: o.typ, param: true, zeile: p.zeile, verweisAuf: o.name, get wert() { return o.lese(); }, set wert(x) { o.schreibe(x); } });
       } else {
-        this.anlegen(p.name, p.typ, w.wert, true);
+          this.anlegen(p.name, p.typ, w.wert, true, p.zeile);
       }
     });
     yield { zeile: f.zeile, art: "aufruf", text: `Aufruf von ${f.name}()` };
@@ -2226,7 +2226,7 @@ class CppMaschine {
         const r = this.aktRahmen();
         r.bereiche.push([]);
         try {
-          const v = this.anlegen(a.name, a.typ, undefined);
+          const v = this.anlegen(a.name, a.typ, undefined, false, a.zeile);
           for (let i = 0; i < q.v.length; i++) {
             yield { zeile: a.zeile, art: "bed" };
             if (q.v[i] === undefined) {
@@ -2334,7 +2334,7 @@ class CppMaschine {
           fuelle(feld, v.init.liste, elTyp);
         }
       }
-      this.anlegen(v.name, v.typ, feld);
+      this.anlegen(v.name, v.typ, feld, false, v.zeile);
       return;
     }
     let w;
@@ -2345,7 +2345,7 @@ class CppMaschine {
     } else if (v.typ.basis === "string") {
       w = { t: "string", v: "" }; // string ist immer leer vorbelegt
     }
-    this.anlegen(v.name, v.typ, w);
+    this.anlegen(v.name, v.typ, w, false, v.zeile);
   }
 
   manipulator(t) {
@@ -2421,7 +2421,7 @@ class CppMaschine {
           zaehler[v.name] = (zaehler[v.name] || 0) + 1;
           const schluessel = zaehler[v.name] > 1 ? `${v.name}#${zaehler[v.name]}` : v.name;
           const typ = v.verweisAuf ? `${typText(v.typ)}&` : typText(v.typ);
-          variablen.push({ name: schluessel, label: v.name, typ, param: v.param, verweis: v.verweisAuf });
+          variablen.push({ name: schluessel, label: v.name, typ, param: v.param, verweis: v.verweisAuf, zeile: v.zeile });
           vars[schluessel] = kopiereAnzeige(v.wert, v.typ);
         }
       }

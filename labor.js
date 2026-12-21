@@ -37,6 +37,79 @@ const labor = {
   zuletztGescrollt: -1,
 };
 
+// Das Editor-Element wird beim Abdocken in das zweite Fenster verschoben.
+// So bleiben Text, Markierungen und Eingabeereignisse unmittelbar erhalten.
+let laborEditorFenster = null;
+let laborEditorEltern = null;
+
+function laborEditorAndocken() {
+  const fenster = laborEditorFenster;
+  laborEditorFenster = null;
+  if (laborEditorEltern && ui.lBox.elt.parentNode !== laborEditorEltern) {
+    laborEditorEltern.appendChild(ui.lBox.elt);
+  }
+  laborEditorEltern = null;
+  labor.anzeige = "";
+  if (ui.lAbdocken) beschrifte(ui.lAbdocken, "↗ Abdocken");
+  if (fenster && !fenster.closed) fenster.close();
+}
+
+function laborEditorAbdocken() {
+  if (laborEditorFenster && !laborEditorFenster.closed) {
+    laborEditorFenster.focus();
+    return;
+  }
+  const fenster = window.open("", "algokoch-code-editor", "popup,width=1000,height=740,resizable=yes,scrollbars=yes");
+  if (!fenster) {
+    window.alert("Das Editor-Fenster wurde vom Browser blockiert. Bitte erlaube Pop-ups für diese Seite.");
+    return;
+  }
+  laborEditorFenster = fenster;
+  laborEditorEltern = ui.lBox.elt.parentNode;
+  beschrifte(ui.lAbdocken, "↙ Andocken");
+  const doc = fenster.document;
+  doc.title = "Code-Labor · Editor";
+  doc.documentElement.lang = "de";
+  doc.documentElement.className = document.documentElement.className + " editor-fenster";
+  doc.head.replaceChildren();
+  for (const quelle of document.querySelectorAll('link[rel="stylesheet"]')) {
+    const link = doc.createElement("link");
+    link.rel = "stylesheet";
+    link.href = quelle.href;
+    link.addEventListener("load", () => { labor.anzeige = ""; laborWerteStand = null; });
+    doc.head.appendChild(link);
+  }
+  const leiste = doc.createElement("header");
+  leiste.className = "editor-fenster-leiste";
+  const titel = doc.createElement("strong");
+  titel.textContent = "Code-Labor · Editor";
+  leiste.appendChild(titel);
+  const knopf = (text, aktion) => {
+    const el = doc.createElement("button");
+    el.type = "button";
+    el.className = "ui";
+    el.textContent = text;
+    el.addEventListener("click", aktion);
+    leiste.appendChild(el);
+    return el;
+  };
+  knopf("A−", () => laborSchrift(labor.schrift - 0.1));
+  knopf("A+", () => laborSchrift(labor.schrift + 0.1));
+  knopf("▶ Ausführen", laborStarten);
+  knopf("↙ Andocken", laborEditorAndocken);
+  doc.body.replaceChildren(leiste, ui.lBox.elt);
+  const beimSchliessen = () => {
+    if (laborEditorFenster === fenster) laborEditorAndocken();
+  };
+  fenster.addEventListener("pagehide", beimSchliessen, { once: true });
+  labor.anzeige = "";
+  ui.lEditor.elt.focus();
+}
+
+window.addEventListener("pagehide", () => {
+  if (laborEditorFenster) laborEditorAndocken();
+});
+
 function laborAufgabe() {
   return LABOR_AUFGABEN[labor.aufgabe];
 }
@@ -64,6 +137,13 @@ function erstelleLaborUi() {
   });
 
   // --- Kopf des Quellcode-Panels: Schriftgröße und Vorlage ---------------------
+  ui.lAbdocken = platziere(createButton("↗ Abdocken"), 384, 300, 112, "klein");
+  ui.lAbdocken.attribute("title", "Editor in einem eigenen Browserfenster öffnen");
+  ui.lAbdocken.elt.addEventListener("click", () => {
+    if (laborEditorFenster && !laborEditorFenster.closed) laborEditorAndocken();
+    else laborEditorAbdocken();
+    ui.lAbdocken.elt.blur();
+  });
   ui.lKleiner = platziere(createButton("A−"), 548, 300, 42, "klein");
   ui.lKleiner.attribute("title", "Schrift im Editor kleiner");
   ui.lKleiner.mousePressed(() => {
@@ -117,6 +197,8 @@ function erstelleLaborUi() {
   ui.lRinneInnen = createDiv("").addClass("le-rinne-innen").parent(ui.lRinne);
   const flaeche = createDiv("").addClass("le-flaeche").parent(ui.lBox);
   ui.lMarken = createDiv("").addClass("le-marken").parent(flaeche);
+  ui.lWerte = createDiv("").addClass("le-werte").parent(flaeche);
+  ui.lWerteInnen = createDiv("").addClass("le-werte-innen").parent(ui.lWerte);
   ui.lEditor = createElement("textarea").addClass("le-text").parent(flaeche);
   ui.lEditor.attribute("spellcheck", "false");
   ui.lEditor.attribute("autocomplete", "off");
@@ -233,6 +315,7 @@ function laborEditorScroll() {
   const y = ui.lEditor.elt.scrollTop;
   ui.lRinneInnen.elt.style.transform = `translateY(${-y}px)`;
   ui.lMarken.elt.style.transform = `translateY(${-y}px)`;
+  ui.lWerteInnen.elt.style.transform = `translateY(${-y}px)`;
 }
 
 // Tab rückt ein, Enter übernimmt die Einrückung, Strg+Enter führt aus
@@ -289,8 +372,94 @@ function laborMarkierung() {
   return m;
 }
 
+function laborWertText(wert, tiefe = 0) {
+  if (wert === undefined) return "?";
+  if (!Array.isArray(wert)) return String(wert);
+  if (tiefe > 1) return "[…]";
+  const teile = wert.slice(0, 5).map((w) => laborWertText(w, tiefe + 1));
+  if (wert.length > 5) teile.push("…");
+  return `[${teile.join(", ")}]`;
+}
+
+// Werte stehen auf Höhe der Deklaration. Bei Rekursion zeigt die jüngste
+// aktive Instanz derselben Deklaration ihren Wert.
+let laborWerteStand = null;
+function laborEditorWerte() {
+  const lauf = labor.lauf;
+  const schritt = lauf && !labor.geaendert ? lauf.schritte[labor.schritt] : null;
+  const ta = ui.lEditor.elt;
+  if (laborWerteStand && laborWerteStand.schritt === schritt &&
+      laborWerteStand.schrift === labor.schrift && laborWerteStand.breite === width &&
+      laborWerteStand.dokument === ta.ownerDocument) return;
+  laborWerteStand = { schritt, schrift: labor.schrift, breite: width, dokument: ta.ownerDocument };
+  const zeilen = new Map();
+  const vorher = lauf && labor.schritt > 0 ? lauf.schritte[labor.schritt - 1] : null;
+  const alteWerte = new Map();
+  for (const [i, rahmen] of ((vorher && vorher.bild) || []).entries()) {
+    for (const v of rahmen.variablen) {
+      alteWerte.set(JSON.stringify([i, rahmen.name, v.zeile, v.label]), JSON.stringify(rahmen.vars[v.name]));
+    }
+  }
+  for (const [i, rahmen] of ((schritt && schritt.bild) || []).entries()) {
+    for (const v of rahmen.variablen) {
+      if (!v.zeile) continue;
+      if (!zeilen.has(v.zeile)) zeilen.set(v.zeile, new Map());
+      const wert = rahmen.vars[v.name];
+      const alt = alteWerte.get(JSON.stringify([i, rahmen.name, v.zeile, v.label]));
+      zeilen.get(v.zeile).set(v.label, {
+        name: v.label, typ: v.typ, wert,
+        geaendert: wert !== undefined && alt !== JSON.stringify(wert),
+      });
+    }
+  }
+  const eintraege = Array.from(zeilen, ([z, vars]) => [z, Array.from(vars.values())]);
+  const stil = ta.ownerDocument.defaultView.getComputedStyle(ta);
+  const lh = parseFloat(stil.lineHeight) || 20;
+  const oben = parseFloat(stil.paddingTop) || 0;
+  const schluessel = JSON.stringify([eintraege, lh, oben]);
+  if (ui.lWerteInnen.elt.dataset.schluessel === schluessel) return;
+  ui.lWerteInnen.elt.dataset.schluessel = schluessel;
+  const flaeche = ui.lWerte.elt.parentElement;
+  flaeche.classList.toggle("le-mit-werten", eintraege.length > 0);
+  ui.lWerteInnen.elt.replaceChildren();
+  for (const [z, variablen] of eintraege) {
+    const el = ta.ownerDocument.createElement("div");
+    el.className = "le-wert";
+    el.style.top = `${oben + (z - 1) * lh}px`;
+    el.style.height = `${lh}px`;
+    for (const v of variablen) {
+      const karte = ta.ownerDocument.createElement("span");
+      karte.className = "le-wert-karte" + (v.geaendert ? " le-wert-geaendert" : "") + (v.wert === undefined ? " le-wert-leer" : "");
+      karte.title = `${v.typ} ${v.name} = ${laborWertText(v.wert)}`;
+      const name = ta.ownerDocument.createElement("span");
+      name.className = "le-wert-name";
+      name.textContent = v.name;
+      const typ = ta.ownerDocument.createElement("span");
+      typ.className = "le-wert-typ";
+      typ.textContent = v.typ;
+      karte.append(typ, name);
+      const zellen = Array.isArray(v.wert) ? v.wert.slice(0, 4) : [v.wert];
+      for (const w of zellen) {
+        const zelle = ta.ownerDocument.createElement("span");
+        zelle.className = "le-wert-zelle";
+        zelle.textContent = laborWertText(w);
+        karte.appendChild(zelle);
+      }
+      if (Array.isArray(v.wert) && v.wert.length > 4) {
+        const mehr = ta.ownerDocument.createElement("span");
+        mehr.textContent = "…";
+        karte.appendChild(mehr);
+      }
+      el.appendChild(karte);
+    }
+    ui.lWerteInnen.elt.appendChild(el);
+  }
+  laborEditorScroll();
+}
+
 // Randspalte und Markierungen nur neu aufbauen, wenn sich etwas geändert hat
 function laborEditorAnzeige() {
+  laborEditorWerte();
   const ta = ui.lEditor.elt;
   const zeilen = ta.value.split("\n").length;
   const m = laborMarkierung();
@@ -299,7 +468,7 @@ function laborEditorAnzeige() {
     return;
   }
   labor.anzeige = schluessel;
-  const stil = getComputedStyle(ta);
+  const stil = ta.ownerDocument.defaultView.getComputedStyle(ta);
   const lh = parseFloat(stil.lineHeight) || 20;
   const oben = parseFloat(stil.paddingTop) || 0;
 
@@ -463,10 +632,15 @@ function laborTaste() {
 // Sichtbarkeit der Bedienelemente
 // -----------------------------------------------------------------------------
 function laborUiElemente() {
-  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
+  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lAbdocken, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
 }
 
 function aktualisiereLaborUi(an) {
+  if (laborEditorFenster && (laborEditorFenster.closed || !an)) laborEditorAndocken();
+  if (laborEditorFenster) {
+    laborEditorFenster.document.documentElement.className = document.documentElement.className + " editor-fenster";
+  }
+  beschrifte(ui.lAbdocken, laborEditorFenster ? "↙ Andocken" : "↗ Abdocken");
   for (const el of laborUiElemente()) {
     zeige(el, an);
   }
@@ -556,6 +730,14 @@ function zeichneLaborCodePanel() {
   panel(p);
   noStroke();
   textFont(SCHRIFT);
+  if (laborEditorFenster && !laborEditorFenster.closed) {
+    fill(...FARBE.blass);
+    textSize(15);
+    textAlign(CENTER, CENTER);
+    text("Der Editor ist in einem eigenen Fenster geöffnet.", L_EDITOR.x + L_EDITOR.w / 2, L_EDITOR.y + L_EDITOR.h / 2 - 12);
+    textSize(12);
+    text("Mit „Andocken“ kehrt er hierher zurück.", L_EDITOR.x + L_EDITOR.w / 2, L_EDITOR.y + L_EDITOR.h / 2 + 14);
+  }
   // Schriftgröße
   fill(...FARBE.grau);
   textSize(12);
