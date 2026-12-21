@@ -8,14 +8,14 @@
 //  Ausführung: labor-interpreter.js (CppLauf), Aufgaben: labor-aufgaben.js
 // =============================================================================
 
-const P_L_AUFGABE = { x: 24, y: 84, w: 760, h: 172, titel: "Aufgabe" };
-const P_L_CODE = { x: 24, y: 272, w: 760, h: 612, titel: "Quellcode (C++)" };
+const P_L_AUFGABE = { x: 24, y: 84, w: 760, h: 196, titel: "Aufgabe" };
+const P_L_CODE = { x: 24, y: 296, w: 760, h: 588, titel: "Quellcode (C++)" };
 const P_L_SPEICHER = { x: 800, y: 84, w: 776, h: 384, titel: "Speicher (Stack)" };
 const P_L_KONSOLE = { x: 800, y: 484, w: 476, h: 400, titel: "Konsole" };
 const P_L_PRUEF = { x: 1292, y: 484, w: 284, h: 400, titel: "Prüfung" };
 
 // Lage der Teile im Quellcode-Panel
-const L_EDITOR = { x: 40, y: 362, w: 728, h: 424 };
+const L_EDITOR = { x: 40, y: 386, w: 728, h: 400 };
 const L_STATUS_Y = 794;
 const L_STEUER_Y = 838;
 
@@ -53,20 +53,30 @@ function erstelleLaborUi() {
     ui.lAufgabe.elt.blur();
   });
 
+  // Knopf „IEEE 754 ansehen“ im Hinweis-Kasten der Aufgabe (nur wo nötig)
+  ui.lIeee = platziere(createButton("IEEE 754 ansehen"), 0, 0, 150, "klein");
+  ui.lIeee.attribute("title", "Zeigt, wie die Zahl als float/double gespeichert wird");
+  ui.lIeee.mousePressed(() => {
+    const a = laborAufgabe();
+    const w = parseFloat(String(ui.lEingabe.value()).replace(",", "."));
+    oeffneIeee(isFinite(w) ? ui.lEingabe.value().trim().split(/\s+/)[0] : a.ieee);
+    ui.lIeee.elt.blur();
+  });
+
   // --- Kopf des Quellcode-Panels: Schriftgröße und Vorlage ---------------------
-  ui.lKleiner = platziere(createButton("A−"), 548, 276, 42, "klein");
+  ui.lKleiner = platziere(createButton("A−"), 548, 300, 42, "klein");
   ui.lKleiner.attribute("title", "Schrift im Editor kleiner");
   ui.lKleiner.mousePressed(() => {
     laborSchrift(labor.schrift - 0.1);
     ui.lKleiner.elt.blur();
   });
-  ui.lGroesser = platziere(createButton("A+"), 642, 276, 42, "klein");
+  ui.lGroesser = platziere(createButton("A+"), 642, 300, 42, "klein");
   ui.lGroesser.attribute("title", "Schrift im Editor größer");
   ui.lGroesser.mousePressed(() => {
     laborSchrift(labor.schrift + 0.1);
     ui.lGroesser.elt.blur();
   });
-  ui.lVorlage = platziere(createButton("↺ Vorlage"), 692, 276, 84, "klein");
+  ui.lVorlage = platziere(createButton("↺ Vorlage"), 692, 300, 84, "klein");
   ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
   ui.lVorlage.mousePressed(() => {
     if (window.confirm("Deinen Code für diese Aufgabe löschen und mit der Vorlage neu beginnen?")) {
@@ -77,7 +87,7 @@ function erstelleLaborUi() {
   });
 
   // --- Eingabe und Ausführen ---------------------------------------------------------
-  ui.lEingabe = platziere(createInput(""), 172, 318, 280, "feld");
+  ui.lEingabe = platziere(createInput(""), 172, 342, 280, "feld");
   ui.lEingabe.attribute("placeholder", "Werte für cin, z. B. 21 14");
   ui.lEingabe.attribute("autocomplete", "off");
   ui.lEingabe.elt.addEventListener("input", laborSpeichern);
@@ -87,13 +97,13 @@ function erstelleLaborUi() {
       laborStarten();
     }
   });
-  ui.lStart = platziere(createButton("▶ Ausführen"), 462, 316, 180, "primaer");
+  ui.lStart = platziere(createButton("▶ Ausführen"), 462, 340, 180, "primaer");
   ui.lStart.attribute("title", "Programm übersetzen und ausführen (Strg+Enter)");
   ui.lStart.mousePressed(() => {
     laborStarten();
     ui.lStart.elt.blur();
   });
-  ui.lPruefen = platziere(createButton("✓ Prüfen"), 652, 316, 116, "dunkel");
+  ui.lPruefen = platziere(createButton("✓ Prüfen"), 652, 340, 116, "dunkel");
   ui.lPruefen.attribute("title", "Programm mit mehreren Testeingaben prüfen");
   ui.lPruefen.mousePressed(() => {
     laborPruefen();
@@ -453,7 +463,7 @@ function laborTaste() {
 // Sichtbarkeit der Bedienelemente
 // -----------------------------------------------------------------------------
 function laborUiElemente() {
-  return [ui.lAufgabe, ui.lBox, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
+  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
 }
 
 function aktualisiereLaborUi(an) {
@@ -481,6 +491,7 @@ function aktualisiereLaborUi(an) {
     ui.lRegler.value(labor.schritt);
   }
   sperre(ui.lPruefen, !!(labor.pruefung && !labor.pruefung.fertig));
+  zeige(ui.lIeee, laborAufgabe().ieee !== undefined);
   laborEditorAnzeige();
 }
 
@@ -509,15 +520,34 @@ function zeichneLaborAufgabe() {
   const b = p.w - 36;
   let y = p.y + KOPF_H + 10;
   y += absatz(a.titel, x, y, b, 15, FARBE.text, true) + 4;
+  // Hinweis-Kasten (z. B. Rundung bei IEEE 754) unten im Feld
+  let kastenH = 0;
+  if (a.hinweis) {
+    const knopfB = a.ieee !== undefined ? 164 : 0;
+    textSize(12);
+    const hz = umbrechen(a.hinweis, b - 24 - knopfB).slice(0, 3);
+    kastenH = hz.length * 12 * 1.42 + 14;
+    const ky = p.y + p.h - 10 - kastenH;
+    noStroke();
+    fill(...hell(FARBE.senf, 0.82));
+    rect(x - 6, ky, b + 12, kastenH, 6);
+    fill(...FARBE.senf);
+    rect(x - 6, ky, 4, kastenH, 6, 0, 0, 6);
+    absatz(hz.join("\n"), x + 6, ky + 7, b - 24 - knopfB + 40, 12, FARBE.text);
+    if (knopfB) {
+      setzePos(ui.lIeee, x + b - knopfB + 6, ky + kastenH / 2 - 14, 150);
+    }
+    kastenH += 6;
+  }
   textSize(13);
   const zeilenText = umbrechen(a.text, b);
   const tippZeilen = a.tipp ? umbrechen("Tipp: " + a.tipp, b).slice(0, 2) : [];
-  const platz = p.y + p.h - y - 10 - tippZeilen.length * 12 * 1.42 - (tippZeilen.length ? 4 : 0);
+  const platz = p.y + p.h - y - 10 - kastenH - tippZeilen.length * 12 * 1.42 - (tippZeilen.length ? 4 : 0);
   const maxZeilen = Math.max(1, Math.floor(platz / (13 * 1.42)));
   const anzeigen = zeilenText.length > maxZeilen ? zeilenText.slice(0, maxZeilen - 1).concat([kuerze(zeilenText[maxZeilen - 1] + " …", b)]) : zeilenText;
   absatz(anzeigen.join("\n"), x, y, b + 40, 13, FARBE.text);
   if (tippZeilen.length) {
-    absatz(tippZeilen.join("\n"), x, p.y + p.h - 10 - tippZeilen.length * 12 * 1.42, b + 40, 12, FARBE.blass);
+    absatz(tippZeilen.join("\n"), x, p.y + p.h - 10 - kastenH - tippZeilen.length * 12 * 1.42, b + 40, 12, FARBE.blass);
   }
 }
 
@@ -540,11 +570,11 @@ function zeichneLaborCodePanel() {
   textStyle(BOLD);
   textSize(13);
   textAlign(LEFT, CENTER);
-  text("Eingabe (cin)", 40, 327);
+  text("Eingabe (cin)", 40, 351);
   textStyle(NORMAL);
   fill(...FARBE.blass);
   textSize(10.5);
-  text("mit Leerzeichen trennen", 40, 343);
+  text("mit Leerzeichen trennen", 40, 367);
 
   zeichneLaborStatus();
 

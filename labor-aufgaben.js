@@ -83,6 +83,8 @@ while (FIBO.length < 21) {
   FIBO.push(FIBO[FIBO.length - 1] + FIBO[FIBO.length - 2]);
 }
 
+const RUNDEN = "Wird vor der Umwandlung in int gerundet? Im Speicher ergibt z. B. 4.10 * 100 nur 409.99999…";
+
 // --- Aufgaben -----------------------------------------------------------------
 const LABOR_AUFGABEN = [
   {
@@ -117,9 +119,13 @@ const LABOR_AUFGABEN = [
     titel: "Geldsumme in 10-Cent-Stücken",
     text: "Schreiben Sie ein Programm, das eine eingegebene Geldsumme in 10-Cent-Stücken ausgibt. Z. B. 1.13 → 0.1, 0.1, … (11 Stück, der Rest wird einbehalten). Verwenden Sie hierzu den Integer-Datentyp (also die Eingabe mal 100).",
     eingabe: "1.13",
-    tipp: "Eingabe in eine double-Variable lesen, mal 100 nehmen und in einer int-Variablen speichern. Wie oft passen 10 Cent hinein?",
+    hinweis:
+      "Achtung: 1.13 wird als double (IEEE 754) nur ungefähr gespeichert: 1.12999999999999989… · 100 = 112.999…, und int schneidet auf 112 ab. Deshalb vorher runden: cent = round(betrag * 100);  (#include <cmath>)",
+    ieee: 1.13,
     tests: [
-      { name: "1.13 → 11 Stück", eingabe: "1.13", pruefe: pruefeAnzahl("0.1", 11) },
+      { name: "1.13 → 11 Stück", eingabe: "1.13", pruefe: pruefeAnzahl("0.1", 11, RUNDEN) },
+      { name: "4.10 → 41 Stück", eingabe: "4.10", pruefe: pruefeAnzahl("0.1", 41, RUNDEN) },
+      { name: "2.30 → 23 Stück", eingabe: "2.30", pruefe: pruefeAnzahl("0.1", 23, RUNDEN) },
       { name: "0.5 → 5 Stück", eingabe: "0.5", pruefe: pruefeAnzahl("0.1", 5) },
       { name: "0.09 → 0 Stück", eingabe: "0.09", pruefe: pruefeAnzahl("0.1", 0) },
     ],
@@ -230,11 +236,14 @@ const LABOR_AUFGABEN = [
   },
 ];
 
-function pruefeAnzahl(teil, soll) {
+function pruefeAnzahl(teil, soll, tipp) {
   return (aus) => {
     // 0.1 zählt auch als 0.10 (bei setprecision(2))
     const n = (String(aus).match(new RegExp("(?<![\\d.])" + teil.replace(".", "\\.") + "0?(?!\\d)", "g")) || []).length;
-    return n === soll ? { ok: true, text: `${soll}-mal ${teil} – stimmt.` } : { ok: false, text: `Erwartet ${soll}-mal ${teil}, ausgegeben ${n}-mal.` };
+    if (n === soll) {
+      return { ok: true, text: `${soll}-mal ${teil} – stimmt.` };
+    }
+    return { ok: false, text: `Erwartet ${soll}-mal ${teil}, ausgegeben ${n}-mal.${tipp && n === soll - 1 ? " " + tipp : ""}` };
   };
 }
 

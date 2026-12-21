@@ -440,3 +440,234 @@ select.ui.leiste {
 input[type="range"].ui.regler {
   height: 1.4em;
 }
+
+/* ---------------------------------------------------------------- */
+/* Overlay: Gleitpunktzahl nach IEEE 754                             */
+/* ---------------------------------------------------------------- */
+.ieee-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 18, 16, 0.45);
+  padding: 2vh 2vw;
+}
+
+.ieee-karte {
+  width: min(880px, 96vw);
+  max-height: 96vh;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  padding: 18px 24px 16px;
+  font-family: Inter, Arial, Helvetica, sans-serif;
+  font-size: 15px;
+}
+
+.ieee-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.ieee-kopf h2 {
+  margin: 0;
+  font-family: Quicksand, Inter, sans-serif;
+  font-size: 20px;
+}
+
+.ieee-kopf h2::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+.ieee-zu {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ieee-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ieee-eingabe label {
+  font-weight: 700;
+}
+
+.ieee-eingabe input {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 18px;
+  width: 200px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ieee-eingabe input:focus-visible {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+.ieee-wahl {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.ieee-wahl button {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ieee-wahl button.aktiv {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.ieee-bits {
+  margin: 16px 0 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  word-break: break-all;
+}
+
+.ieee-bits span {
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+
+.ieee-vz,
+.ieee-legende i.ieee-vz {
+  background: rgba(200, 30, 58, 0.16);
+}
+
+.ieee-exp,
+.ieee-legende i.ieee-exp {
+  background: rgba(46, 94, 170, 0.16);
+}
+
+.ieee-man,
+.ieee-legende i.ieee-man {
+  background: rgba(184, 122, 28, 0.18);
+}
+
+.ieee-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 12px;
+}
+
+.ieee-legende i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.ieee-hex {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.ieee-tabelle {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+.ieee-tabelle th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-soft);
+  padding: 5px 14px 5px 0;
+  white-space: nowrap;
+  vertical-align: top;
+  width: 1%;
+}
+
+.ieee-tabelle td {
+  padding: 5px 0;
+  word-break: break-all;
+}
+
+.ieee-tabelle .mono,
+.ieee-tabelle code,
+.ieee-cent code {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.ieee-tabelle .ok {
+  color: #2f7d4a;
+  font-weight: 600;
+}
+
+.ieee-tabelle .warn {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ieee-cent {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.ieee-cent-titel {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ieee-fuss {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+.ieee-fuss a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ieee-leer {
+  color: var(--ink-faint);
+}

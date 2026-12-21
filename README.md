@@ -87,7 +87,7 @@ Beim Umschalten passt die Seite die Adresse selbst an – den passenden Link kan
 |---|---|---|
 | S. 31 | Gerade Zahlen bis 10000 | 2, 4, … 10000 |
 | S. 31 | Durch 5 teilbare Zahlen | 5, 10, … 10000 |
-| S. 31 (optional) | Geldsumme in 10-Cent-Stücken | 1.13 → 11 Stück, 0.5, 0.09 |
+| S. 31 (optional) | Geldsumme in 10-Cent-Stücken | 1.13 → 11, 4.10 → 41, 2.30 → 23 Stück (ohne Runden 40 bzw. 22), 0.5, 0.09 |
 | S. 31 (optional) | Wechselgeld in möglichst wenig Stücken | 53 → 50 + 2 + 1, 88 |
 | S. 31 (optional) | Primzahlen bis n | bis 20, bis 2, bis 50 |
 | S. 31 (optional) | Primfaktorzerlegung | 12, 360, 97 |
@@ -99,7 +99,17 @@ Beim Umschalten passt die Seite die Adresse selbst an – den passenden Link kan
 | S. 32 / 6 | Fibonacci-Folge | die ersten 20 Zahlen |
 | S. 32 / 7 | Eulersche Zahl | e ≈ 2.71828 |
 
-Dazu kommt „Eigenes Programm“ für beliebigen Code. Neue Aufgaben werden in `labor-aufgaben.js` ergänzt (Text, Tipp, Vorschlag für die Eingabe, Testfälle).
+Dazu kommt „Eigenes Programm“ für beliebigen Code.
+
+### Gleitpunktzahlen: Overlay „IEEE 754 ansehen“
+
+Bei der Geldsumme in 10-Cent-Stücken steht ein Hinweis im Aufgabenfeld: 1.13 wird als `double` nur ungefähr gespeichert (1.12999999999999989…), `1.13 * 100` ergibt 112.999… und die Umwandlung in `int` schneidet auf 112 ab – deshalb vorher `round(betrag * 100)`. Der Knopf **„IEEE 754 ansehen“** öffnet ein Overlay mit der Zahl aus dem Eingabefeld:
+
+- das Bitmuster als `float` (32 Bit) oder `double` (64 Bit), farbig getrennt in Vorzeichen, Exponent und Mantisse, dazu Exponent mit Bias und Hex-Darstellung
+- den **tatsächlich gespeicherten Wert auf alle Stellen genau** (z. B. 1.12999999999999989341858963598497211933135986328125) und die Abweichung von der Eingabe
+- die Umrechnung in Cent: `betrag * 100`, `int cent = betrag * 100;` (abgeschnitten) und `int cent = round(betrag * 100);`
+
+Zum Vergleich ist der [IEEE-754-Konverter von h-schmidt.net](https://www.h-schmidt.net/FloatConverter/IEEE754de.html) verlinkt. Die Prüfung der Aufgabe enthält Eingaben, bei denen das Abschneiden auffällt (4.10, 2.30). Neue Aufgaben werden in `labor-aufgaben.js` ergänzt (Text, Tipp, Vorschlag für die Eingabe, Testfälle).
 
 ### Was der Interpreter kann
 
@@ -198,6 +208,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | `ui.js` | Knöpfe, Auswahllisten (auch die Lücken im Struktogramm), Eingabefelder |
 | `labor-interpreter.js` | Code-Labor: C++-Interpreter (Lexer, Parser, Ausführung als Generator, Aufzeichnung jedes Schritts) – reines JavaScript, ohne p5 |
 | `labor-aufgaben.js` | Code-Labor: Aufgaben zur for-Schleife (Skript S. 31–32) mit Testfällen |
+| `ieee754.js` | Overlay „IEEE 754 ansehen“: Bits, exakter gespeicherter Wert (mit BigInt), Umrechnung in Cent |
 | `labor.js` | Code-Labor: Editor mit Ablauf-Markierungen und Schriftgröße, Stack, Konsole, Prüfung |
 | `speicher.js` | Ansicht „C++ · Speicher“: Zeilenpfeile, Stack-Rahmen, Listen, cout-Ausgabe |
 | `sketch.js` | Ablauf, Zeichnen: Küche, Struktogramm, PAP, Code, Variablentabelle |

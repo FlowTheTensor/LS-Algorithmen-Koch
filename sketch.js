@@ -599,6 +599,9 @@ function keyPressed() {
   if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     return;
   }
+  if (typeof ieee !== "undefined" && ieee.offen) {
+    return;
+  }
   if (modus === "labor") {
     return laborTaste();
   }
