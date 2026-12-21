@@ -286,46 +286,135 @@ html.dunkelmodus button.ui.beispiel.aktiv {
 }
 
 /* ---------------------------------------------------------------- */
-/* Code-Labor: Editor mit Zeilennummern                              */
+/* Code-Labor: Editor mit Randspalte, Markierungen des Ablaufs       */
 /* ---------------------------------------------------------------- */
-textarea.ui.editor,
-div.ui.nummern {
-  font-family: "JetBrains Mono", Consolas, monospace;
-  font-size: 0.86em;
-  line-height: 1.5;
-  padding: 0.5em 0.6em;
-  margin: 0;
-  white-space: pre;
-  overflow: auto;
-}
-
-textarea.ui.editor {
+div.ui.laboreditor {
+  --ed: 1;
+  display: flex;
   border: 1px solid var(--line);
-  border-left: none;
-  border-radius: 0 0.5em 0.5em 0;
+  border-radius: 0.5em;
+  overflow: hidden;
   background: var(--surface);
-  color: var(--ink);
-  resize: none;
-  tab-size: 4;
-  overflow-wrap: normal;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: calc(0.9em * var(--ed));
 }
 
-textarea.ui.editor:focus-visible {
+div.ui.laboreditor:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-div.ui.nummern {
+.le-rinne {
+  position: relative;
+  flex: 0 0 4.6em;
   overflow: hidden;
-  text-align: right;
-  color: var(--ink-faint);
-  border: 1px solid var(--line);
-  border-right: none;
-  border-radius: 0.5em 0 0 0.5em;
   background: var(--surface-2);
-  padding-left: 0;
-  padding-right: 0.5em;
+  border-right: 1px solid var(--line);
   user-select: none;
+}
+
+.le-rinne-innen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  line-height: 1.5;
+  will-change: transform;
+}
+
+.le-nr {
+  text-align: right;
+  padding-right: 0.6em;
+  color: var(--ink-faint);
+}
+
+.le-nr.le-hinweis {
+  color: #b87a1c;
+  font-weight: 700;
+}
+
+.le-nr.le-fehlerzeile {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Pfeile in der Randspalte (wie bei Python Tutor) */
+.le-pfeil {
+  position: absolute;
+  left: 0.3em;
+  width: 1.5em;
+  clip-path: polygon(0 32%, 55% 32%, 55% 0, 100% 50%, 55% 100%, 55% 68%, 0 68%);
+}
+
+.le-pfeil.le-gerade {
+  background: #b87a1c;
+}
+
+.le-pfeil.le-naechste,
+.le-pfeil.le-fehler {
+  background: var(--accent);
+}
+
+.le-punkt {
+  position: absolute;
+  left: 0.35em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.le-flaeche {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.le-marken {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.le-balken {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.le-balken.le-gerade {
+  background: rgba(184, 122, 28, 0.22);
+}
+
+.le-balken.le-naechste {
+  background: rgba(200, 30, 58, 0.13);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.le-balken.le-fehler {
+  background: rgba(200, 30, 58, 0.24);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+textarea.le-text {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  padding: 0.5em 0.8em;
+  white-space: pre;
+  overflow: auto;
+  overflow-wrap: normal;
+  tab-size: 4;
 }
 
 /* Aufgabenauswahl in der Leiste */

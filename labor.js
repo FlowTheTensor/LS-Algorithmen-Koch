@@ -1,21 +1,28 @@
 // =============================================================================
 //  labor.js – Modus „Code-Labor“: eigener C++-Code Schritt für Schritt
 // =============================================================================
-//  Links:  Aufgabe (Skript S. 31–32) und Editor für den Quellcode, Eingabe (cin)
-//  Mitte:  der ausgeführte Code mit Pfeilen (gelb = gerade ausgeführt,
-//          rot = als Nächstes) und darunter der Speicher (Stack-Rahmen)
-//  Rechts: Steuerung (Schritt vor/zurück), Konsole, Prüfung und Hinweise
+//  Links:  Aufgabe und der Editor. Der Ablauf wird direkt im Quellcode
+//          angezeigt: gelb = Zeile wurde gerade ausgeführt, rot = als Nächstes.
+//          Darunter Meldungen und die Schrittsteuerung.
+//  Rechts: Speicher (Stack-Rahmen), Konsole, Prüfung bzw. Hinweise
 //  Ausführung: labor-interpreter.js (CppLauf), Aufgaben: labor-aufgaben.js
 // =============================================================================
 
-const P_L_AUFGABE = { x: 24, y: 84, w: 620, h: 196, titel: "Aufgabe" };
-const P_L_CODE = { x: 24, y: 296, w: 620, h: 588, titel: "Quellcode (C++)" };
-const P_L_ABLAUF = { x: 660, y: 84, w: 600, h: 800, titel: "Ablauf · Speicher" };
-const P_L_KONSOLE = { x: 1276, y: 84, w: 300, h: 560, titel: "Konsole" };
-const P_L_PRUEF = { x: 1276, y: 660, w: 300, h: 224, titel: "Prüfung" };
+const P_L_AUFGABE = { x: 24, y: 84, w: 760, h: 172, titel: "Aufgabe" };
+const P_L_CODE = { x: 24, y: 272, w: 760, h: 612, titel: "Quellcode (C++)" };
+const P_L_SPEICHER = { x: 800, y: 84, w: 776, h: 384, titel: "Speicher (Stack)" };
+const P_L_KONSOLE = { x: 800, y: 484, w: 476, h: 400, titel: "Konsole" };
+const P_L_PRUEF = { x: 1292, y: 484, w: 284, h: 400, titel: "Prüfung" };
+
+// Lage der Teile im Quellcode-Panel
+const L_EDITOR = { x: 40, y: 362, w: 728, h: 424 };
+const L_STATUS_Y = 794;
+const L_STEUER_Y = 838;
 
 const LABOR_SPEICHER = "algokoch-labor-";
 const LABOR_TEMPO = 450; // ms pro Schritt beim Abspielen
+const LABOR_SCHRIFT_MIN = 0.7;
+const LABOR_SCHRIFT_MAX = 2;
 
 const labor = {
   aufgabe: 0, // Index in LABOR_AUFGABEN
@@ -25,6 +32,9 @@ const labor = {
   letzterAuto: 0,
   geaendert: false, // Editor seit dem letzten Lauf geändert
   pruefung: null, // {tests, i, lauf, ergebnisse, fertig}
+  schrift: 1, // Schriftgröße des Editors (Faktor)
+  anzeige: "", // zuletzt gezeichneter Zustand der Markierungen im Editor
+  zuletztGescrollt: -1,
 };
 
 function laborAufgabe() {
@@ -43,25 +53,31 @@ function erstelleLaborUi() {
     ui.lAufgabe.elt.blur();
   });
 
-  // Editor mit Zeilennummern
-  ui.lNummern = platziere(createDiv(""), 36, 338, 40, "nummern");
-  ui.lNummern._pos.h = 430;
-  ui.lEditor = platziere(createElement("textarea"), 76, 338, 552, "editor");
-  ui.lEditor._pos.h = 430;
-  ui.lEditor.attribute("spellcheck", "false");
-  ui.lEditor.attribute("autocomplete", "off");
-  ui.lEditor.attribute("aria-label", "C++-Quellcode");
-  ui.lEditor.elt.addEventListener("input", () => {
-    labor.geaendert = true;
-    laborNummern();
-    laborSpeichern();
+  // --- Kopf des Quellcode-Panels: Schriftgröße und Vorlage ---------------------
+  ui.lKleiner = platziere(createButton("A−"), 548, 276, 42, "klein");
+  ui.lKleiner.attribute("title", "Schrift im Editor kleiner");
+  ui.lKleiner.mousePressed(() => {
+    laborSchrift(labor.schrift - 0.1);
+    ui.lKleiner.elt.blur();
   });
-  ui.lEditor.elt.addEventListener("scroll", () => {
-    ui.lNummern.elt.scrollTop = ui.lEditor.elt.scrollTop;
+  ui.lGroesser = platziere(createButton("A+"), 642, 276, 42, "klein");
+  ui.lGroesser.attribute("title", "Schrift im Editor größer");
+  ui.lGroesser.mousePressed(() => {
+    laborSchrift(labor.schrift + 0.1);
+    ui.lGroesser.elt.blur();
   });
-  ui.lEditor.elt.addEventListener("keydown", laborEditorTaste);
+  ui.lVorlage = platziere(createButton("↺ Vorlage"), 692, 276, 84, "klein");
+  ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
+  ui.lVorlage.mousePressed(() => {
+    if (window.confirm("Deinen Code für diese Aufgabe löschen und mit der Vorlage neu beginnen?")) {
+      ui.lEditor.value(LABOR_VORLAGE);
+      laborCodeGeaendert();
+    }
+    ui.lVorlage.elt.blur();
+  });
 
-  ui.lEingabe = platziere(createInput(""), 196, 784, 432, "feld");
+  // --- Eingabe und Ausführen ---------------------------------------------------------
+  ui.lEingabe = platziere(createInput(""), 172, 318, 280, "feld");
   ui.lEingabe.attribute("placeholder", "Werte für cin, z. B. 21 14");
   ui.lEingabe.attribute("autocomplete", "off");
   ui.lEingabe.elt.addEventListener("input", laborSpeichern);
@@ -71,52 +87,59 @@ function erstelleLaborUi() {
       laborStarten();
     }
   });
-
-  ui.lStart = platziere(createButton("▶ Ausführen (Strg+Enter)"), 40, 832, 230, "primaer");
+  ui.lStart = platziere(createButton("▶ Ausführen"), 462, 316, 180, "primaer");
+  ui.lStart.attribute("title", "Programm übersetzen und ausführen (Strg+Enter)");
   ui.lStart.mousePressed(() => {
     laborStarten();
     ui.lStart.elt.blur();
   });
-  ui.lPruefen = platziere(createButton("✓ Prüfen"), 282, 832, 130, "dunkel");
+  ui.lPruefen = platziere(createButton("✓ Prüfen"), 652, 316, 116, "dunkel");
+  ui.lPruefen.attribute("title", "Programm mit mehreren Testeingaben prüfen");
   ui.lPruefen.mousePressed(() => {
     laborPruefen();
     ui.lPruefen.elt.blur();
   });
-  ui.lVorlage = platziere(createButton("↺ Vorlage"), 424, 834, 104, "klein");
-  ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
-  ui.lVorlage.mousePressed(() => {
-    if (window.confirm("Deinen Code für diese Aufgabe löschen und mit der Vorlage neu beginnen?")) {
-      ui.lEditor.value(LABOR_VORLAGE);
-      labor.geaendert = true;
-      laborNummern();
-      laborSpeichern();
-    }
-    ui.lVorlage.elt.blur();
-  });
 
-  // Steuerung rechts
-  ui.lAnfang = platziere(createButton("⏮"), 1290, 128, 46, "dunkel");
-  ui.lAnfang.attribute("title", "Zum ersten Schritt");
+  // --- Editor: Randspalte (Zeilennummern, Pfeile) + Textfeld mit Markierungen ------
+  ui.lBox = platziere(createDiv(""), L_EDITOR.x, L_EDITOR.y, L_EDITOR.w, "laboreditor");
+  ui.lBox._pos.h = L_EDITOR.h;
+  ui.lRinne = createDiv("").addClass("le-rinne").parent(ui.lBox);
+  ui.lRinneInnen = createDiv("").addClass("le-rinne-innen").parent(ui.lRinne);
+  const flaeche = createDiv("").addClass("le-flaeche").parent(ui.lBox);
+  ui.lMarken = createDiv("").addClass("le-marken").parent(flaeche);
+  ui.lEditor = createElement("textarea").addClass("le-text").parent(flaeche);
+  ui.lEditor.attribute("spellcheck", "false");
+  ui.lEditor.attribute("autocomplete", "off");
+  ui.lEditor.attribute("wrap", "off");
+  ui.lEditor.attribute("aria-label", "C++-Quellcode");
+  ui.lEditor.elt.addEventListener("input", laborCodeGeaendert);
+  ui.lEditor.elt.addEventListener("scroll", laborEditorScroll);
+  ui.lEditor.elt.addEventListener("keydown", laborEditorTaste);
+
+  // --- Schrittsteuerung unter dem Editor -----------------------------------------
+  ui.lAnfang = platziere(createButton("⏮"), 40, L_STEUER_Y, 44, "dunkel");
+  ui.lAnfang.attribute("title", "Zum ersten Schritt (Pos1)");
   ui.lAnfang.mousePressed(() => laborGehe(0));
-  ui.lZurueck = platziere(createButton("◀"), 1342, 128, 46, "dunkel");
+  ui.lZurueck = platziere(createButton("◀"), 90, L_STEUER_Y, 44, "dunkel");
   ui.lZurueck.attribute("title", "Ein Schritt zurück (←)");
   ui.lZurueck.mousePressed(() => laborGehe(labor.schritt - 1));
-  ui.lWeiter = platziere(createButton("▶"), 1394, 128, 46, "dunkel");
+  ui.lWeiter = platziere(createButton("▶"), 140, L_STEUER_Y, 44, "dunkel");
   ui.lWeiter.attribute("title", "Ein Schritt weiter (→)");
   ui.lWeiter.mousePressed(() => laborGehe(labor.schritt + 1));
-  ui.lEnde = platziere(createButton("⏭"), 1446, 128, 46, "dunkel");
-  ui.lEnde.attribute("title", "Zum letzten Schritt");
+  ui.lEnde = platziere(createButton("⏭"), 190, L_STEUER_Y, 44, "dunkel");
+  ui.lEnde.attribute("title", "Zum letzten Schritt (Ende)");
   ui.lEnde.mousePressed(() => laborGehe(Infinity));
-  ui.lAuto = platziere(createButton("▶▶"), 1498, 128, 64, "primaer");
+  ui.lAuto = platziere(createButton("▶▶"), 240, L_STEUER_Y, 58, "primaer");
   ui.lAuto.attribute("title", "Abspielen / anhalten (Leertaste)");
   ui.lAuto.mousePressed(() => {
     laborAutoUmschalten();
     ui.lAuto.elt.blur();
   });
-  ui.lRegler = platziere(createSlider(0, 1, 0, 1), 1290, 172, 272);
+  ui.lRegler = platziere(createSlider(0, 1, 0, 1), 314, L_STEUER_Y + 7, 270);
   ui.lRegler.addClass("regler");
   ui.lRegler.input(() => laborGehe(Number(ui.lRegler.value()), true));
 
+  laborSchrift(laborGespeicherteSchrift());
   laborAufgabeWechseln(laborGespeicherteAufgabe());
 }
 
@@ -127,6 +150,27 @@ function laborGespeicherteAufgabe() {
   } catch (e) {
     return 1;
   }
+}
+
+function laborGespeicherteSchrift() {
+  try {
+    const f = parseFloat(localStorage.getItem(LABOR_SPEICHER + "schrift"));
+    return isFinite(f) ? f : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+
+// Schriftgröße des Editors (Randspalte, Markierungen und Text wachsen mit)
+function laborSchrift(f) {
+  labor.schrift = Math.round(constrain(f, LABOR_SCHRIFT_MIN, LABOR_SCHRIFT_MAX) * 10) / 10;
+  ui.lBox.elt.style.setProperty("--ed", String(labor.schrift));
+  try {
+    localStorage.setItem(LABOR_SPEICHER + "schrift", String(labor.schrift));
+  } catch (e) {
+    // kein Speicher verfügbar
+  }
+  labor.anzeige = "";
 }
 
 function laborAufgabeWechseln(i) {
@@ -151,7 +195,8 @@ function laborAufgabeWechseln(i) {
   labor.auto = false;
   labor.pruefung = null;
   labor.geaendert = false;
-  laborNummern();
+  labor.anzeige = "";
+  ui.lEditor.elt.scrollTop = 0;
   if (typeof schreibeAdresse === "function" && modus === "labor") {
     schreibeAdresse();
   }
@@ -167,14 +212,17 @@ function laborSpeichern() {
   }
 }
 
-function laborNummern() {
-  const n = String(ui.lEditor.value()).split("\n").length;
-  let s = "";
-  for (let i = 1; i <= n; i++) {
-    s += i + "\n";
-  }
-  ui.lNummern.elt.textContent = s;
-  ui.lNummern.elt.scrollTop = ui.lEditor.elt.scrollTop;
+function laborCodeGeaendert() {
+  labor.geaendert = !!labor.lauf;
+  labor.auto = false;
+  labor.anzeige = "";
+  laborSpeichern();
+}
+
+function laborEditorScroll() {
+  const y = ui.lEditor.elt.scrollTop;
+  ui.lRinneInnen.elt.style.transform = `translateY(${-y}px)`;
+  ui.lMarken.elt.style.transform = `translateY(${-y}px)`;
 }
 
 // Tab rückt ein, Enter übernimmt die Einrückung, Strg+Enter führt aus
@@ -206,14 +254,103 @@ function laborEditorTaste(ev) {
 }
 
 // -----------------------------------------------------------------------------
+// Ablauf im Editor: Zeilennummern, Markierungen, Pfeile
+// -----------------------------------------------------------------------------
+// Welche Zeilen gerade markiert werden
+function laborMarkierung() {
+  const m = { gerade: 0, naechste: 0, fehler: 0, hinweise: [] };
+  const l = labor.lauf;
+  if (!l || labor.geaendert) {
+    return m;
+  }
+  m.hinweise = (l.hinweise || []).filter((h) => !h.info).map((h) => h.zeile);
+  if (l.fehler && l.fehler.art === "syntax") {
+    m.fehler = l.fehler.zeile;
+    return m;
+  }
+  const s = l.schritte[labor.schritt];
+  const vorher = labor.schritt > 0 ? l.schritte[labor.schritt - 1] : null;
+  if (s && s.art === "fehler") {
+    m.fehler = s.zeile;
+  } else if (s && s.art !== "fertig") {
+    m.naechste = s.zeile;
+  }
+  m.gerade = vorher ? vorher.zeile : 0;
+  return m;
+}
+
+// Randspalte und Markierungen nur neu aufbauen, wenn sich etwas geändert hat
+function laborEditorAnzeige() {
+  const ta = ui.lEditor.elt;
+  const zeilen = ta.value.split("\n").length;
+  const m = laborMarkierung();
+  const schluessel = [zeilen, m.gerade, m.naechste, m.fehler, m.hinweise.join(","), labor.schrift, width].join("|");
+  if (schluessel === labor.anzeige) {
+    return;
+  }
+  labor.anzeige = schluessel;
+  const stil = getComputedStyle(ta);
+  const lh = parseFloat(stil.lineHeight) || 20;
+  const oben = parseFloat(stil.paddingTop) || 0;
+
+  // Zeilennummern (Hinweis-Zeilen hervorgehoben) und Pfeile
+  const hinweis = new Set(m.hinweise);
+  let html = "";
+  for (let z = 1; z <= zeilen; z++) {
+    html += `<div class="le-nr${hinweis.has(z) ? " le-hinweis" : ""}${z === m.fehler ? " le-fehlerzeile" : ""}">${z}</div>`;
+  }
+  const pfeil = (z, art) => `<div class="le-pfeil le-${art}" style="top:${oben + (z - 1) * lh + lh * 0.2}px;height:${lh * 0.6}px"></div>`;
+  if (m.gerade) {
+    html += pfeil(m.gerade, "gerade");
+  }
+  if (m.naechste && m.naechste !== m.gerade) {
+    html += pfeil(m.naechste, "naechste");
+  } else if (m.naechste && m.naechste === m.gerade) {
+    html += `<div class="le-punkt" style="top:${oben + (m.naechste - 1) * lh + lh * 0.35}px;height:${lh * 0.3}px;width:${lh * 0.3}px"></div>`;
+  }
+  if (m.fehler) {
+    html += pfeil(m.fehler, "fehler");
+  }
+  ui.lRinneInnen.elt.innerHTML = html;
+  ui.lRinneInnen.elt.style.paddingTop = oben + "px";
+
+  // Hintergrund-Balken hinter den Codezeilen
+  const balken = (z, art) => `<div class="le-balken le-${art}" style="top:${oben + (z - 1) * lh}px;height:${lh}px"></div>`;
+  let marken = "";
+  if (m.gerade && m.gerade !== m.naechste) {
+    marken += balken(m.gerade, "gerade");
+  }
+  if (m.naechste) {
+    marken += balken(m.naechste, "naechste");
+  }
+  if (m.fehler) {
+    marken += balken(m.fehler, "fehler");
+  }
+  ui.lMarken.elt.innerHTML = marken;
+  laborEditorScroll();
+
+  // die nächste Zeile (oder den Fehler) in den sichtbaren Bereich holen
+  const ziel = m.fehler || m.naechste || m.gerade;
+  const merk = `${ziel}|${labor.schritt}|${labor.lauf ? labor.lauf.schritte.length > 0 : ""}`;
+  if (ziel && merk !== labor.zuletztGescrollt) {
+    labor.zuletztGescrollt = merk;
+    const y = oben + (ziel - 1) * lh;
+    if (y < ta.scrollTop + lh || y > ta.scrollTop + ta.clientHeight - 2 * lh) {
+      ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
 // Ausführen, Schritte, Prüfen
 // -----------------------------------------------------------------------------
 function laborStarten() {
-  laborNummern();
   labor.lauf = new CppLauf(ui.lEditor.value(), ui.lEingabe.value());
   labor.schritt = 0;
   labor.auto = false;
   labor.geaendert = false;
+  labor.anzeige = "";
+  labor.zuletztGescrollt = -1;
   labor.lauf.weiter(20000);
 }
 
@@ -232,7 +369,7 @@ function laborGehe(i, vomRegler) {
 }
 
 function laborAutoUmschalten() {
-  if (!labor.lauf) {
+  if (!labor.lauf || labor.geaendert) {
     laborStarten();
   }
   if (labor.schritt >= laborSchritte() - 1) {
@@ -264,19 +401,17 @@ function laborLogik() {
     if (pr.lauf.weiter(200000)) {
       const t = pr.tests[pr.i];
       let e;
+      const syntax = pr.lauf.fehler && pr.lauf.fehler.art === "syntax";
       if (pr.lauf.fehler) {
-        e = { ok: false, text: `${pr.lauf.fehler.art === "syntax" ? "Fehler beim Übersetzen" : "Laufzeitfehler"} (Zeile ${pr.lauf.fehler.zeile}): ${pr.lauf.fehler.message}` };
+        e = { ok: false, text: `${syntax ? "Fehler beim Übersetzen" : "Laufzeitfehler"} (Zeile ${pr.lauf.fehler.zeile}): ${pr.lauf.fehler.message}` };
       } else {
         e = t.pruefe(pr.lauf.ausgabe());
       }
       pr.ergebnisse.push(Object.assign({ name: t.name, eingabe: t.eingabe }, e));
       pr.lauf = null;
       pr.i++;
-      if (pr.i >= pr.tests.length || (pr.lauf === null && pr.ergebnisse[pr.ergebnisse.length - 1].text.startsWith("Fehler beim Übersetzen"))) {
+      if (pr.i >= pr.tests.length || syntax) {
         pr.fertig = true;
-        if (pr.ergebnisse.every((x) => x.ok)) {
-          pr.t0 = millis();
-        }
       }
     }
   }
@@ -318,7 +453,7 @@ function laborTaste() {
 // Sichtbarkeit der Bedienelemente
 // -----------------------------------------------------------------------------
 function laborUiElemente() {
-  return [ui.lAufgabe, ui.lNummern, ui.lEditor, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
+  return [ui.lAufgabe, ui.lBox, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
 }
 
 function aktualisiereLaborUi(an) {
@@ -329,12 +464,14 @@ function aktualisiereLaborUi(an) {
     return;
   }
   const n = laborSchritte();
-  const hat = !!labor.lauf && n > 0;
+  const hat = !!labor.lauf && n > 0 && !labor.geaendert;
   sperre(ui.lAnfang, !hat || labor.schritt === 0);
   sperre(ui.lZurueck, !hat || labor.schritt === 0);
   sperre(ui.lWeiter, !hat || labor.schritt >= n - 1);
   sperre(ui.lEnde, !hat || labor.schritt >= n - 1);
   sperre(ui.lRegler, !hat);
+  sperre(ui.lKleiner, labor.schrift <= LABOR_SCHRIFT_MIN);
+  sperre(ui.lGroesser, labor.schrift >= LABOR_SCHRIFT_MAX);
   beschrifte(ui.lAuto, labor.auto ? "■" : "▶▶");
   const max = String(Math.max(0, n - 1));
   if (ui.lRegler.elt.max !== max) {
@@ -344,6 +481,7 @@ function aktualisiereLaborUi(an) {
     ui.lRegler.value(labor.schritt);
   }
   sperre(ui.lPruefen, !!(labor.pruefung && !labor.pruefung.fertig));
+  laborEditorAnzeige();
 }
 
 // -----------------------------------------------------------------------------
@@ -352,7 +490,7 @@ function aktualisiereLaborUi(an) {
 function zeichneLabor() {
   zeichneLaborAufgabe();
   zeichneLaborCodePanel();
-  zeichneLaborAblauf();
+  zeichneLaborSpeicher();
   zeichneLaborKonsole();
   zeichneLaborPruefung();
 }
@@ -373,14 +511,13 @@ function zeichneLaborAufgabe() {
   y += absatz(a.titel, x, y, b, 15, FARBE.text, true) + 4;
   textSize(13);
   const zeilenText = umbrechen(a.text, b);
-  const platz = p.y + p.h - y - (a.tipp ? 34 : 8);
+  const tippZeilen = a.tipp ? umbrechen("Tipp: " + a.tipp, b).slice(0, 2) : [];
+  const platz = p.y + p.h - y - 10 - tippZeilen.length * 12 * 1.42 - (tippZeilen.length ? 4 : 0);
   const maxZeilen = Math.max(1, Math.floor(platz / (13 * 1.42)));
   const anzeigen = zeilenText.length > maxZeilen ? zeilenText.slice(0, maxZeilen - 1).concat([kuerze(zeilenText[maxZeilen - 1] + " …", b)]) : zeilenText;
-  y += absatz(anzeigen.join("\n"), x, y, b + 40, 13, FARBE.text) + 4;
-  if (a.tipp) {
-    textSize(12);
-    const tz = umbrechen("Tipp: " + a.tipp, b);
-    absatz(tz.slice(0, 2).join("\n") + (tz.length > 2 ? " …" : ""), x, p.y + p.h - 12 - Math.min(2, tz.length) * 12 * 1.42, b + 40, 12, FARBE.blass);
+  absatz(anzeigen.join("\n"), x, y, b + 40, 13, FARBE.text);
+  if (tippZeilen.length) {
+    absatz(tippZeilen.join("\n"), x, p.y + p.h - 10 - tippZeilen.length * 12 * 1.42, b + 40, 12, FARBE.blass);
   }
 }
 
@@ -388,39 +525,133 @@ function zeichneLaborCodePanel() {
   const p = P_L_CODE;
   panel(p);
   noStroke();
+  textFont(SCHRIFT);
+  // Schriftgröße
+  fill(...FARBE.grau);
+  textSize(12);
+  textAlign(RIGHT, CENTER);
+  text("Schrift", 540, p.y + KOPF_H / 2 + 1);
+  textAlign(CENTER, CENTER);
+  textStyle(BOLD);
+  text(`${Math.round(labor.schrift * 100)} %`, 616, p.y + KOPF_H / 2 + 1);
+  textStyle(NORMAL);
+  // Eingabe
+  fill(...FARBE.grau);
+  textStyle(BOLD);
+  textSize(13);
+  textAlign(LEFT, CENTER);
+  text("Eingabe (cin)", 40, 327);
+  textStyle(NORMAL);
+  fill(...FARBE.blass);
+  textSize(10.5);
+  text("mit Leerzeichen trennen", 40, 343);
+
+  zeichneLaborStatus();
+
+  // Schrittanzeige rechts neben dem Regler
+  const l = labor.lauf;
+  const n = laborSchritte();
+  fill(...FARBE.grau);
+  textSize(12);
+  textAlign(RIGHT, CENTER);
+  let info = "noch nicht ausgeführt";
+  if (l && l.fehler && l.fehler.art === "syntax") {
+    info = "nicht übersetzbar";
+  } else if (l && labor.geaendert) {
+    info = "neu ausführen";
+  } else if (l) {
+    info = `Schritt ${(labor.schritt + 1).toLocaleString("de-DE")} von ${n.toLocaleString("de-DE")}${l.fertig ? "" : " …"}`;
+  }
+  text(info, p.x + p.w - 16, L_STEUER_Y + 17);
+}
+
+// Meldungszeile unter dem Editor
+function zeichneLaborStatus() {
+  const x = L_EDITOR.x;
+  const b = L_EDITOR.w;
+  const y = L_STATUS_Y;
+  const l = labor.lauf;
+  let txt = null;
+  let farbe = FARBE.grau;
+  let flaeche = null;
+  let fett = false;
+  if (l && labor.geaendert) {
+    txt = "Code geändert – neu ausführen (Strg+Enter), damit der Ablauf wieder zum Quelltext passt.";
+    farbe = FARBE.akzent;
+    fett = true;
+  } else if (l && l.fehler && l.fehler.art === "syntax") {
+    txt = `Fehler beim Übersetzen${l.fehler.zeile ? ` in Zeile ${l.fehler.zeile}` : ""}: ${l.fehler.message}`;
+    farbe = FARBE.akzent;
+    flaeche = FARBE.rotFlaeche;
+    fett = true;
+  } else if (l) {
+    const s = l.schritte[labor.schritt];
+    if (s && s.art === "fehler") {
+      txt = `Fehler in Zeile ${s.zeile}: ${s.text}`;
+      farbe = FARBE.akzent;
+      flaeche = FARBE.rotFlaeche;
+      fett = true;
+    } else if (s && s.art === "fertig") {
+      txt = "Programm beendet.";
+      flaeche = FARBE.gruenFlaeche;
+      farbe = FARBE.gruen;
+      fett = true;
+    } else if (s && (s.art === "aufruf" || s.art === "rueckgabe")) {
+      txt = s.text;
+      flaeche = FARBE.flaeche2;
+    } else if (l.gekuerzt && labor.schritt >= laborSchritte() - 1) {
+      txt = l.fertig
+        ? `Aufgezeichnet sind die ersten ${laborSchritte().toLocaleString("de-DE")} von ${l.anzahl.toLocaleString("de-DE")} Schritten. Die Ausgabe in der Konsole ist vollständig.`
+        : `läuft … ${l.anzahl.toLocaleString("de-DE")} Schritte`;
+      farbe = FARBE.senf;
+    }
+  }
+  noStroke();
+  if (txt) {
+    textFont(SCHRIFT);
+    textSize(12.5);
+    const zl = umbrechen(txt, b - 24).slice(0, 2);
+    if (flaeche) {
+      fill(...flaeche);
+      rect(x, y, b, 36, 6);
+    }
+    absatz(zl.join("\n"), x + 12, y + (zl.length === 1 ? 10 : 2), b - 24 + 40, 12.5, farbe, fett);
+    return;
+  }
+  // Legende der Markierungen im Editor
+  textFont(SCHRIFT);
+  textSize(12);
+  textAlign(LEFT, CENTER);
+  zeilenPfeil(x + 2, y + 18, FARBE.senf, false);
+  fill(...FARBE.grau);
+  noStroke();
+  text("gerade ausgeführt", x + 30, y + 18);
+  zeilenPfeil(x + 160, y + 18, FARBE.akzent, false);
+  fill(...FARBE.grau);
+  noStroke();
+  text("als Nächstes", x + 188, y + 18);
+  fill(...FARBE.blass);
+  textAlign(RIGHT, CENTER);
+  text(l ? "← → Schritt · Leertaste abspielen" : "„Ausführen“, dann Schritt für Schritt mit ← →", x + b, y + 18);
+}
+
+// --- Speicher ----------------------------------------------------------------------
+function zeichneLaborSpeicher() {
+  const p = P_L_SPEICHER;
+  panel(p);
+  noStroke();
   fill(...FARBE.blass);
   textFont(SCHRIFT);
   textSize(12);
   textAlign(RIGHT, CENTER);
-  text("Tab rückt ein · wird im Browser gespeichert", p.x + p.w - 16, p.y + KOPF_H / 2 + 1);
-  // Rahmen um Editor
-  stroke(...FARBE.linie);
-  strokeWeight(1);
-  fill(...FARBE.flaeche2);
-  rect(36, 338, 40, 430, 6, 0, 0, 6);
-  noStroke();
-  fill(...FARBE.grau);
-  textFont(SCHRIFT);
-  textStyle(BOLD);
-  textSize(13);
-  textAlign(LEFT, CENTER);
-  text("Eingabe (cin)", 40, 800);
-  textStyle(NORMAL);
-  fill(...FARBE.blass);
-  textSize(11);
-  text("Werte mit Leerzeichen trennen", 40, 816);
-}
-
-function zeichneLaborAblauf() {
-  const p = P_L_ABLAUF;
-  panel(p);
+  text("? = noch kein Wert · gelb = gerade geändert", p.x + p.w - 16, p.y + KOPF_H / 2 + 1);
   const b = { x: p.x + 18, y: p.y + KOPF_H + 12, w: p.w - 36, h: p.h - KOPF_H - 24 };
   const l = labor.lauf;
   if (!l) {
     absatz(
-      "Schreibe links dein Programm und klicke auf „▶ Ausführen“.\n\nDann erscheint hier dein Code mit zwei Pfeilen: gelb = diese Zeile wurde gerade ausgeführt, rot = diese Zeile ist als Nächstes dran. Darunter siehst du den Speicher: alle Variablen mit ihren Werten, Schritt für Schritt.\n\nMit ◀ ▶ (oder den Pfeiltasten) gehst du durch den Ablauf, auch rückwärts.",
+      "Schreibe links dein Programm und klicke auf „▶ Ausführen“.\n\nIm Quelltext erscheinen dann zwei Pfeile: gelb = diese Zeile wurde gerade ausgeführt, rot = diese Zeile ist als Nächstes dran. Hier siehst du dazu den Speicher: alle Variablen mit ihren Werten, Schritt für Schritt – mit ◀ ▶ (oder den Pfeiltasten) auch rückwärts.",
       b.x + 8,
-      b.y + 10,
+      b.y + 6,
       b.w - 16,
       14,
       FARBE.grau
@@ -428,161 +659,85 @@ function zeichneLaborAblauf() {
     return;
   }
   if (l.fehler && l.fehler.art === "syntax") {
-    zeichneLaborSyntaxFehler(l, b);
+    absatz(
+      "Das Programm lässt sich nicht übersetzen – deshalb gibt es noch keinen Speicher. Die Fehlerzeile ist im Quelltext rot markiert.\n\nTipp: Oft liegt der Fehler in der Zeile davor (z. B. ein fehlendes ; oder eine fehlende Klammer).",
+      b.x + 8,
+      b.y + 6,
+      b.w - 16,
+      14,
+      FARBE.grau
+    );
+    return;
+  }
+  if (labor.geaendert) {
+    absatz("Der Code wurde geändert. Führe ihn neu aus, um den Speicher zu sehen.", b.x + 8, b.y + 6, b.w - 16, 14, FARBE.grau);
     return;
   }
   const s = l.schritte[labor.schritt];
   const vorher = labor.schritt > 0 ? l.schritte[labor.schritt - 1] : null;
-  const zeilen = String(l.quelltext).replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
-
-  // --- Code mit Pfeilen --------------------------------------------------------
-  const zeilenH = 19;
-  const codeHMax = Math.round(b.h * 0.56);
-  // ab einer bestimmten Länge wird nicht weiter verkleinert, sondern mitgescrollt
-  const f = Math.max(Math.min(1, codeHMax / (zeilen.length * zeilenH)), 0.84);
-  const sichtbar = Math.floor(codeHMax / (zeilenH * f));
-  const naechste = s && s.art !== "fertig" ? s.zeile : 0;
-  const gerade = vorher ? vorher.zeile : 0;
-  // bei langen Programmen mitscrollen, so dass die aktuelle Zeile sichtbar ist
-  let start = 0;
-  if (zeilen.length > sichtbar) {
-    const ziel = naechste || gerade || 1;
-    start = constrain(ziel - Math.floor(sichtbar / 2), 0, zeilen.length - sichtbar);
-  }
-  const hinweisZeilen = new Set((l.hinweise || []).filter((h) => !h.info).map((h) => h.zeile));
-  push();
-  translate(b.x, b.y);
-  scale(f);
-  const breite = b.w / f;
-  for (let i = start; i < Math.min(zeilen.length, start + sichtbar); i++) {
-    const nr = i + 1;
-    const y = (i - start) * zeilenH;
-    noStroke();
-    if (s && s.art === "fehler" && nr === s.zeile) {
-      fill(...FARBE.rotFlaeche);
-      rect(34, y - 2, breite - 34, zeilenH, 3);
-    } else if (nr === naechste) {
-      fill(...hell(FARBE.akzent, 0.86));
-      rect(34, y - 2, breite - 34, zeilenH, 3);
-    } else if (nr === gerade) {
-      fill(...hell(FARBE.senf, 0.7));
-      rect(34, y - 2, breite - 34, zeilenH, 3);
-    }
-    fill(...(hinweisZeilen.has(nr) ? FARBE.senf : FARBE.blass));
-    textFont(MONO);
-    textStyle(hinweisZeilen.has(nr) ? BOLD : NORMAL);
-    textSize(12);
-    textAlign(RIGHT, TOP);
-    text(String(nr), 56, y + 1);
-    textStyle(NORMAL);
-    fill(...laborCodeFarbe(zeilen[i]));
-    textAlign(LEFT, TOP);
-    textSize(13.5);
-    text(zeilen[i], 66, y);
-  }
-  if (gerade && gerade - 1 >= start && gerade - 1 < start + sichtbar) {
-    zeilenPfeil(2, (gerade - 1 - start) * zeilenH + zeilenH / 2 - 1, FARBE.senf, gerade === naechste);
-  }
-  if (naechste && naechste !== gerade && naechste - 1 >= start && naechste - 1 < start + sichtbar) {
-    zeilenPfeil(2, (naechste - 1 - start) * zeilenH + zeilenH / 2 - 1, FARBE.akzent, false);
-  }
-  pop();
-  const codeH = Math.min(zeilen.length, sichtbar) * zeilenH * f;
-
-  // Legende + Zustand
-  let y = b.y + codeH + 8;
-  textFont(SCHRIFT);
-  textSize(12);
-  textAlign(LEFT, CENTER);
-  zeilenPfeil(b.x + 2, y + 7, FARBE.senf, false);
-  fill(...FARBE.grau);
-  noStroke();
-  text("gerade ausgeführt", b.x + 30, y + 7);
-  zeilenPfeil(b.x + 156, y + 7, FARBE.akzent, false);
-  fill(...FARBE.grau);
-  noStroke();
-  text("als Nächstes", b.x + 184, y + 7);
-  if (labor.geaendert) {
-    fill(...FARBE.akzent);
-    textStyle(BOLD);
-    textAlign(RIGHT, CENTER);
-    text("Code geändert – neu ausführen!", b.x + b.w, y + 7);
-    textStyle(NORMAL);
-  }
-  y += 22;
-
-  // Meldung zum aktuellen Schritt (Fehler, Ende, Funktionsaufruf …)
-  if (s && (s.art === "fehler" || s.art === "fertig" || s.art === "aufruf" || s.art === "rueckgabe")) {
-    const fehler = s.art === "fehler";
-    const txt = fehler ? `Fehler in Zeile ${s.zeile}: ${s.text}` : s.art === "fertig" ? "Programm beendet." : s.text;
-    textSize(13);
-    const zl = umbrechen(txt, b.w - 24);
-    const h = zl.length * 18 + 12;
-    noStroke();
-    fill(...(fehler ? FARBE.rotFlaeche : FARBE.flaeche2));
-    rect(b.x, y, b.w, h, 6);
-    absatz(zl.join("\n"), b.x + 12, y + 6, b.w - 24 + 40, 13, fehler ? FARBE.akzent : FARBE.grau, fehler);
-    y += h + 8;
-  }
-
-  stroke(...FARBE.linie);
-  strokeWeight(1);
-  line(b.x, y, b.x + b.w, y);
-  noStroke();
-  y += 10;
-  ueberschrift("Stack · Speicher der Variablen", b.x, y);
-  y += 22;
   if (s) {
-    zeichneLaborStack(s.bild, vorher ? vorher.bild : null, b.x, y, b.w, b.y + b.h - y);
+    zeichneLaborStack(s.bild, vorher ? vorher.bild : null, b.x, b.y, b.w, b.h);
   }
 }
 
-function zeichneLaborSyntaxFehler(l, b) {
-  const zeilen = String(l.quelltext).replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
-  const fz = l.fehler.zeile;
-  let y = b.y;
+// --- Konsole -----------------------------------------------------------------------
+function zeichneLaborKonsole() {
+  const p = P_L_KONSOLE;
+  panel(p);
+  const l = labor.lauf;
+  const n = laborSchritte();
+  const kx = p.x + 14;
+  const ky = p.y + KOPF_H + 10;
+  const kb = p.w - 28;
+  const kh = p.h - KOPF_H - 24;
   noStroke();
-  textSize(14);
-  const zl = umbrechen(`Fehler beim Übersetzen${fz ? ` in Zeile ${fz}` : ""}: ${l.fehler.message}`, b.w - 28);
-  const h = zl.length * 20 + 16;
-  fill(...FARBE.rotFlaeche);
-  rect(b.x, y, b.w, h, 8);
-  absatz(zl.join("\n"), b.x + 14, y + 8, b.w - 28 + 40, 14, FARBE.akzent, true);
-  y += h + 14;
-  absatz("Der Compiler übersetzt dein Programm erst, wenn es keine Fehler mehr enthält. Tipp: Oft liegt der Fehler in der Zeile davor (z. B. ein fehlendes ;).", b.x, y, b.w, 12, FARBE.grau);
-  y += 44;
-  const von = Math.max(1, fz - 5);
-  const bis = Math.min(zeilen.length, fz + 5);
-  for (let nr = von; nr <= bis; nr++) {
-    if (nr === fz) {
-      fill(...FARBE.rotFlaeche);
-      rect(b.x, y - 2, b.w, 20, 3);
-    }
-    fill(...(nr === fz ? FARBE.akzent : FARBE.blass));
-    textFont(MONO);
+  fill(...(dunkelModus ? [12, 12, 11] : [29, 29, 28]));
+  rect(kx, ky, kb, kh, 8);
+  if (!l || (l.fehler && l.fehler.art === "syntax") || labor.geaendert) {
+    fill(140, 135, 126);
+    textFont(SCHRIFT);
     textSize(12);
-    textAlign(RIGHT, TOP);
-    text(String(nr), b.x + 30, y + 1);
-    fill(...laborCodeFarbe(zeilen[nr - 1] || ""));
     textAlign(LEFT, TOP);
-    textSize(13.5);
-    text(zeilen[nr - 1] || "", b.x + 42, y);
-    y += 20;
+    text("(Ausgabe des Programms)", kx + 10, ky + 10);
+    return;
   }
-}
-
-function laborCodeFarbe(txt) {
-  const t = txt.trim();
-  if (t.startsWith("//") || t.startsWith("/*") || t.startsWith("*")) {
-    return FARBE.blass;
+  // am letzten aufgezeichneten Schritt die ganze Ausgabe zeigen
+  const s = l.schritte[labor.schritt];
+  const amEnde = labor.schritt >= n - 1 && l.fertig;
+  const segmente = amEnde || !s ? l.konsole() : l.konsoleBei(s.konsole);
+  if (segmente.some((seg) => seg.ein)) {
+    fill(...FARBE.blass);
+    textFont(SCHRIFT);
+    textSize(11);
+    textAlign(RIGHT, CENTER);
+    text("gelb = deine Eingabe (cin)", p.x + p.w - 16, p.y + KOPF_H / 2 + 1);
   }
-  if (t.startsWith("#")) {
-    return FARBE.gruen;
+  // in Zeilen zerlegen (Eingaben markieren) und wie im Terminal umbrechen
+  textFont(MONO);
+  textSize(12.5);
+  const spalten = Math.max(10, Math.floor((kb - 20) / textWidth("M")));
+  const zh = 17;
+  const maxZ = Math.floor((kh - 16) / zh);
+  const anzeigen = laborKonsolenZeilen(segmente, spalten, maxZ);
+  textAlign(LEFT, TOP);
+  anzeigen.forEach((teile, i) => {
+    let tx = kx + 10;
+    for (const t of teile) {
+      fill(...(t.ein ? [222, 166, 72] : [236, 232, 224]));
+      text(t.text, tx, ky + 8 + i * zh);
+      tx += textWidth(t.text);
+    }
+  });
+  // Cursor am Ende
+  if (!amEnde && frameCount % 60 < 30) {
+    const letzte = Math.max(0, anzeigen.length - 1);
+    let tx = kx + 10;
+    for (const t of anzeigen[letzte] || []) {
+      tx += textWidth(t.text);
+    }
+    fill(236, 232, 224);
+    rect(Math.min(tx, kx + kb - 14), ky + 8 + letzte * zh + 1, 7, 14);
   }
-  if (/^(if|else|while|for|do|return|switch|case|default|break|continue|int|long|short|unsigned|bool|string|double|float|char|const|void|using|\}|\{)\b/.test(t) || /^[{}]/.test(t)) {
-    return FARBE.blau;
-  }
-  return FARBE.text;
 }
 
 // --- Stack -----------------------------------------------------------------------
@@ -821,84 +976,6 @@ function laborZellen(liste, alt, x, y, b, aktiv, mitIndex) {
   }
 }
 
-// --- Konsole -----------------------------------------------------------------------
-function zeichneLaborKonsole() {
-  const p = P_L_KONSOLE;
-  panel(p);
-  const l = labor.lauf;
-  const n = laborSchritte();
-  noStroke();
-  fill(...FARBE.grau);
-  textFont(SCHRIFT);
-  textSize(12);
-  textAlign(LEFT, CENTER);
-  let info = "noch nicht ausgeführt";
-  if (l && l.fehler && l.fehler.art === "syntax") {
-    info = "nicht übersetzbar – siehe Fehler";
-  } else if (l) {
-    info = `Schritt ${(labor.schritt + 1).toLocaleString("de-DE")} von ${n.toLocaleString("de-DE")}${l.fertig ? "" : " …"}`;
-  }
-  text(info, p.x + 16, p.y + 132);
-  if (l && l.gekuerzt) {
-    fill(...FARBE.senf);
-    textSize(11);
-    const txt = l.fertig ? `Aufgezeichnet sind nur die ersten ${n.toLocaleString("de-DE")} von ${l.anzahl.toLocaleString("de-DE")} Schritten. Die Ausgabe unten ist vollständig.` : `läuft … ${l.anzahl.toLocaleString("de-DE")} Schritte`;
-    absatz(txt, p.x + 16, p.y + 142, p.w - 32, 11, FARBE.senf);
-  }
-
-  // Bildschirm
-  const kx = p.x + 14;
-  const ky = p.y + 180;
-  const kb = p.w - 28;
-  const kh = p.h - 180 - 14;
-  fill(...(dunkelModus ? [12, 12, 11] : [29, 29, 28]));
-  rect(kx, ky, kb, kh, 8);
-  if (!l || (l.fehler && l.fehler.art === "syntax")) {
-    fill(140, 135, 126);
-    textFont(SCHRIFT);
-    textSize(12);
-    textAlign(LEFT, TOP);
-    text("(Ausgabe des Programms)", kx + 10, ky + 10);
-    return;
-  }
-  // am letzten aufgezeichneten Schritt die ganze Ausgabe zeigen
-  const s = l.schritte[labor.schritt];
-  const amEnde = labor.schritt >= n - 1 && l.fertig;
-  const segmente = amEnde || !s ? l.konsole() : l.konsoleBei(s.konsole);
-  // in Zeilen zerlegen (Eingaben markieren) und wie im Terminal umbrechen
-  textFont(MONO);
-  textSize(12);
-  const spalten = Math.max(10, Math.floor((kb - 20) / textWidth("M")));
-  const zh = 16;
-  const maxZ = Math.floor((kh - 16) / zh);
-  const anzeigen = laborKonsolenZeilen(segmente, spalten, maxZ);
-  textAlign(LEFT, TOP);
-  anzeigen.forEach((teile, i) => {
-    let tx = kx + 10;
-    for (const t of teile) {
-      fill(...(t.ein ? [222, 166, 72] : [236, 232, 224]));
-      text(t.text, tx, ky + 8 + i * zh);
-      tx += textWidth(t.text);
-    }
-  });
-  // Cursor am Ende
-  if (!amEnde && frameCount % 60 < 30) {
-    const letzte = anzeigen.length - 1;
-    let tx = kx + 10;
-    for (const t of anzeigen[letzte] || []) {
-      tx += textWidth(t.text);
-    }
-    fill(236, 232, 224);
-    rect(Math.min(tx, kx + kb - 14), ky + 8 + letzte * zh + 1, 7, 13);
-  }
-  if (segmente.some((seg) => seg.ein)) {
-    fill(140, 135, 126);
-    textFont(SCHRIFT);
-    textSize(10);
-    textAlign(RIGHT, BOTTOM);
-    text("gelb = deine Eingabe (cin)", kx + kb - 8, ky + kh - 4);
-  }
-}
 
 // Die letzten maxZ Bildschirmzeilen der Konsole; lange Zeilen werden nach
 // „spalten“ Zeichen umgebrochen. Gearbeitet wird vom Ende her, damit auch
@@ -999,6 +1076,10 @@ function zeichneLaborPruefung() {
   // ohne Prüfung: Richtlinien-Hinweise des letzten Laufs
   const l = labor.lauf;
   const hinweise = l ? (l.hinweise || []).filter((h) => !h.info) : [];
+  if (l && labor.geaendert) {
+    absatz("Nach dem nächsten Ausführen erscheinen hier wieder Hinweise zum Programmierstil.", x, y, b, 12, FARBE.grau);
+    return;
+  }
   if (!l) {
     absatz("„✓ Prüfen“ testet dein Programm mit mehreren Eingaben. Hinweise zum Programmierstil (z. B. Variablen zu Beginn deklarieren) erscheinen hier nach dem Ausführen.", x, y, b, 12, FARBE.grau);
     return;

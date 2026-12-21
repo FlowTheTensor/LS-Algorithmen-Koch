@@ -59,10 +59,11 @@ Bezug zum **Laborserver**: Die Rezepte arbeiten mit Sensorwerten (Ofen- und Topf
 
 Im Modus **Code-Labor** (Knopf oben rechts) schreiben die Schüler ihren eigenen C++-Quellcode zu den Aufgaben zur **for-Schleife** aus dem Skript „Einführung in C++“ (S. 31 und 32) und verfolgen ihn wie bei Python Tutor:
 
-- **Editor** mit Zeilennummern; Tab rückt ein, Enter übernimmt die Einrückung, **Strg+Enter** führt aus. Der Code wird pro Aufgabe im Browser gespeichert.
+- **Editor** mit Zeilennummern; Tab rückt ein, Enter übernimmt die Einrückung, **Strg+Enter** führt aus. Die **Schriftgröße** lässt sich mit A− / A+ einstellen (70 bis 200 %, wird gemerkt). Der Code wird pro Aufgabe im Browser gespeichert.
 - **Eingabe (cin):** Werte, die das Programm einliest, stehen vorab im Eingabefeld (durch Leerzeichen getrennt). In der Konsole erscheinen sie gelb, wie eingetippt.
-- **Ablauf:** der Code mit zwei Pfeilen (gelb = gerade ausgeführt, rot = als Nächstes), darunter der **Stack** mit allen Variablen. Nicht initialisierte Variablen stehen mit `?` da, geänderte Werte sind gelb hinterlegt, Arrays erscheinen als Kästchen mit Index, jeder Funktionsaufruf bekommt einen eigenen Rahmen (auch bei Rekursion).
-- **Steuerung:** ⏮ ◀ ▶ ⏭, Schieberegler, Pfeiltasten, Leertaste zum Abspielen – auch rückwärts, weil jeder Schritt mit seinem Speicherbild aufgezeichnet wird (bis 3000 Schritte; die Ausgabe ist immer vollständig).
+- **Ablauf direkt im Quelltext:** Nach dem Ausführen markiert der Editor selbst die Zeilen – gelber Pfeil = gerade ausgeführt, roter Pfeil = als Nächstes, rot hinterlegt = Fehlerzeile. Der Editor scrollt mit. Wird der Code geändert, verschwinden die Markierungen, bis neu ausgeführt wird.
+- **Speicher (Stack)** rechts oben: alle Variablen. Nicht initialisierte Variablen stehen mit `?` da, geänderte Werte sind gelb hinterlegt, Arrays erscheinen als Kästchen mit Index, jeder Funktionsaufruf bekommt einen eigenen Rahmen (auch bei Rekursion). Darunter **Konsole** und **Prüfung/Hinweise**.
+- **Steuerung** unter dem Editor: ⏮ ◀ ▶ ⏭, Abspielen, Schieberegler; Tastatur: Pfeiltasten, Pos1/Ende, Leertaste – auch rückwärts, weil jeder Schritt mit seinem Speicherbild aufgezeichnet wird (bis 3000 Schritte; die Ausgabe ist immer vollständig).
 - **Prüfen:** führt das Programm mit mehreren Testeingaben aus und vergleicht die Ausgabe (z. B. Primzahlen bis 20, bis 2 und bis 50). Beim Getränkeautomaten gibt es nur den Probelauf.
 - **Hinweise zum Programmierstil:** Variablen, die nicht zu Beginn des Blocks deklariert werden (auch `int i` im for-Kopf), `=` statt `==` in einer Bedingung, `;` direkt nach `for (…)` und fehlendes `#include <iomanip>`.
 - **Fehlermeldungen auf Deutsch**, z. B. fehlendes Semikolon (mit der richtigen Zeile), nicht deklarierte Variable („Meinst du summe? Groß-/Kleinschreibung beachten!“), Lesen einer nicht initialisierten Variablen, Index außerhalb des Arrays (mit Verweis auf Skript S. 35), Division durch 0, Endlosschleife (nach 5 Millionen Schritten).
@@ -88,8 +89,8 @@ Beim Umschalten passt die Seite die Adresse selbst an – den passenden Link kan
 | S. 31 | Durch 5 teilbare Zahlen | 5, 10, … 10000 |
 | S. 31 (optional) | Geldsumme in 10-Cent-Stücken | 1.13 → 11 Stück, 0.5, 0.09 |
 | S. 31 (optional) | Wechselgeld in möglichst wenig Stücken | 53 → 50 + 2 + 1, 88 |
-| S. 31 | Primzahlen bis n | bis 20, bis 2, bis 50 |
-| S. 31 | Primfaktorzerlegung | 12, 360, 97 |
+| S. 31 (optional) | Primzahlen bis n | bis 20, bis 2, bis 50 |
+| S. 31 (optional) | Primfaktorzerlegung | 12, 360, 97 |
 | S. 32 / 1 | Summe von 1000 bis 950 | 49725 |
 | S. 32 / 2 | Fakultät | 10! = 3628800 |
 | S. 32 / 3 | Dreieck aus 0-en | 5 und 3 Zeilen, nach unten länger |
@@ -197,7 +198,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | `ui.js` | Knöpfe, Auswahllisten (auch die Lücken im Struktogramm), Eingabefelder |
 | `labor-interpreter.js` | Code-Labor: C++-Interpreter (Lexer, Parser, Ausführung als Generator, Aufzeichnung jedes Schritts) – reines JavaScript, ohne p5 |
 | `labor-aufgaben.js` | Code-Labor: Aufgaben zur for-Schleife (Skript S. 31–32) mit Testfällen |
-| `labor.js` | Code-Labor: Editor, Ablauf mit Pfeilen, Stack, Konsole, Prüfung |
+| `labor.js` | Code-Labor: Editor mit Ablauf-Markierungen und Schriftgröße, Stack, Konsole, Prüfung |
 | `speicher.js` | Ansicht „C++ · Speicher“: Zeilenpfeile, Stack-Rahmen, Listen, cout-Ausgabe |
 | `sketch.js` | Ablauf, Zeichnen: Küche, Struktogramm, PAP, Code, Variablentabelle |
 | `assets/logo-jps.png` | Logo der Jakob-Preh-Schule |

@@ -138,7 +138,7 @@ const LABOR_AUFGABEN = [
   },
   {
     id: "s31-prim",
-    seite: "S. 31",
+    seite: "S. 31 (optional)",
     titel: "Primzahlen bis n",
     text: "Schreiben Sie ein Programm, das alle Primzahlen bis zu einer vom Benutzer eingegebenen Zahl ausgibt.",
     eingabe: "30",
@@ -151,7 +151,7 @@ const LABOR_AUFGABEN = [
   },
   {
     id: "s31-faktoren",
-    seite: "S. 31",
+    seite: "S. 31 (optional)",
     titel: "Primfaktorzerlegung",
     text: "Viele Verschlüsselungsverfahren verwenden die Primfaktorzerlegung. Jede natürliche Zahl lässt sich als Produkt ihrer Primfaktoren darstellen, so ist z. B. die Zahl 12 darstellbar als 2 · 2 · 3. Schreiben Sie ein Programm, das eine natürliche Zahl in ihre Primfaktoren zerlegt.",
     eingabe: "360",
