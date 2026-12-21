@@ -24,6 +24,7 @@ function platziere(el, x, y, w, ...klassen) {
 }
 
 function layoutUi() {
+  if (typeof laborLayoutAnpassen === "function") laborLayoutAnpassen();
   huelle.style("width", width + "px");
   huelle.style("font-size", 15 * S + "px");
   for (const p of uiPositionen) {

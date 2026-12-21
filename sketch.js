@@ -251,13 +251,15 @@ function schreibeAdresse() {
 }
 
 function zeichenflaeche() {
-  const cw = Math.max(800, Math.min(1600, windowWidth - 24, ((windowHeight - 24) * W) / H));
-  return [Math.round(cw), Math.round((cw * H) / W)];
+  const cw = Math.max(modus === "labor" ? 600 : 800, windowWidth - 24);
+  const mindestHoehe = modus === "labor" ? H - 160 : H;
+  const ch = Math.max((cw * mindestHoehe) / W, windowHeight - 24);
+  return [Math.round(cw), Math.round(ch)];
 }
 
 function windowResized() {
   const [cw, ch] = zeichenflaeche();
-  resizeCanvas(cw, ch);
+  resizeCanvas(cw, ch, true);
   S = width / W;
   layoutUi();
 }
@@ -353,6 +355,7 @@ function modusWechseln(neu) {
     return;
   }
   modus = neu;
+  if (cnv) windowResized();
   zuruecksetzen();
   schreibeAdresse();
 }

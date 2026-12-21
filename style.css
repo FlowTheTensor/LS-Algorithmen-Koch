@@ -136,6 +136,21 @@ select.ui {
   cursor: pointer;
 }
 
+select.ui.schriftwahl {
+  height: 2em;
+  padding: 0 0.45em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.editor-fenster-leiste select.ui.schriftwahl {
+  position: static;
+  font-size: 15px;
+}
+
 .ui input[type="checkbox"] {
   width: 1.05em;
   height: 1.05em;

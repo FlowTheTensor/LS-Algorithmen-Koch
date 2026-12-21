@@ -15,8 +15,26 @@ const P_L_PRUEF = { x: 1120, y: 594, w: 456, h: 290, titel: "Hinweise" };
 
 // Lage der Teile im Quellcode-Panel
 const L_EDITOR = { x: 40, y: 386, w: 1048, h: 400 };
-const L_STATUS_Y = 794;
-const L_STEUER_Y = 838;
+let L_STATUS_Y = 794;
+let L_STEUER_Y = 838;
+
+function laborLayoutAnpassen() {
+  if (!ui.lBox || !S) return;
+  const extra = Math.max(-160, Math.floor(height / S - H));
+  L_EDITOR.h = 400 + extra;
+  L_STATUS_Y = 794 + extra;
+  L_STEUER_Y = 838 + extra;
+  P_L_CODE.h = 588 + extra;
+  const oben = Math.floor(extra / 2);
+  P_L_KONSOLE.h = 282 + oben;
+  P_L_PRUEF.y = 594 + oben;
+  P_L_PRUEF.h = 290 + extra - oben;
+  ui.lBox._pos.h = L_EDITOR.h;
+  for (const el of [ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto]) {
+    if (el) el._pos.y = L_STEUER_Y;
+  }
+  if (ui.lRegler) ui.lRegler._pos.y = L_STEUER_Y + 7;
+}
 
 const LABOR_SPEICHER = "algokoch-labor-";
 const LABOR_TEMPO = 450; // ms pro Schritt beim Abspielen
@@ -39,6 +57,7 @@ const labor = {
 // Das Editor-Element wird beim Abdocken in das zweite Fenster verschoben.
 // So bleiben Text, Markierungen und Eingabeereignisse unmittelbar erhalten.
 let laborEditorFenster = null;
+let laborFensterSchrift = null;
 let laborEditorEltern = null;
 let laborFensterSteuerung = null;
 let laborLetzteLogik = 0;
@@ -116,6 +135,7 @@ function laborEditorAndocken() {
   const fenster = laborEditorFenster;
   if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
   laborFensterSteuerung = null;
+  laborFensterSchrift = null;
   laborEditorFenster = null;
   if (laborEditorEltern && ui.lBox.elt.parentNode !== laborEditorEltern) {
     laborEditorEltern.appendChild(ui.lBox.elt);
@@ -168,8 +188,19 @@ function laborEditorAbdocken() {
     ziel.appendChild(el);
     return el;
   };
-  knopf("A−", () => laborSchrift(labor.schrift - 0.1));
-  knopf("A+", () => laborSchrift(labor.schrift + 0.1));
+  laborFensterSchrift = doc.createElement("select");
+  laborFensterSchrift.className = "ui schriftwahl";
+  laborFensterSchrift.setAttribute("aria-label", "Schriftgröße im Editor");
+  laborFensterSchrift.title = "Schriftgröße";
+  for (let p = 70; p <= 200; p += 10) {
+    const option = doc.createElement("option");
+    option.value = String(p);
+    option.textContent = "Aa " + p + " %";
+    laborFensterSchrift.appendChild(option);
+  }
+  laborFensterSchrift.value = String(Math.round(labor.schrift * 100));
+  laborFensterSchrift.addEventListener("change", () => laborSchrift(Number(laborFensterSchrift.value) / 100));
+  leiste.appendChild(laborFensterSchrift);
   knopf("▶ Ausführen", laborStarten);
   knopf("↙ Andocken", laborEditorAndocken);
   const steuerung = doc.createElement("footer");
@@ -282,26 +313,22 @@ function erstelleLaborUi() {
   });
 
   // --- Kopf des Quellcode-Panels: Schriftgröße und Vorlage ---------------------
-  ui.lAbdocken = platziere(createButton("↗ Abdocken"), 384, 300, 112, "klein");
+  ui.lAbdocken = platziere(createButton("↗ Abdocken"), 750, 300, 112, "klein");
   ui.lAbdocken.attribute("title", "Editor in einem eigenen Browserfenster öffnen");
   ui.lAbdocken.elt.addEventListener("click", () => {
     if (laborEditorFenster && !laborEditorFenster.closed) laborEditorAndocken();
     else laborEditorAbdocken();
     ui.lAbdocken.elt.blur();
   });
-  ui.lKleiner = platziere(createButton("A−"), 548, 300, 42, "klein");
-  ui.lKleiner.attribute("title", "Schrift im Editor kleiner");
-  ui.lKleiner.mousePressed(() => {
-    laborSchrift(labor.schrift - 0.1);
-    ui.lKleiner.elt.blur();
+  ui.lSchrift = platziere(createSelect(), 874, 300, 112, "schriftwahl");
+  ui.lSchrift.attribute("aria-label", "Schriftgröße im Editor");
+  ui.lSchrift.attribute("title", "Schriftgröße");
+  for (let p = 70; p <= 200; p += 10) ui.lSchrift.option("Aa " + p + " %", String(p));
+  ui.lSchrift.changed(() => {
+    laborSchrift(Number(ui.lSchrift.value()) / 100);
+    ui.lSchrift.elt.blur();
   });
-  ui.lGroesser = platziere(createButton("A+"), 642, 300, 42, "klein");
-  ui.lGroesser.attribute("title", "Schrift im Editor größer");
-  ui.lGroesser.mousePressed(() => {
-    laborSchrift(labor.schrift + 0.1);
-    ui.lGroesser.elt.blur();
-  });
-  ui.lVorlage = platziere(createButton("↺ Vorlage"), 692, 300, 84, "klein");
+  ui.lVorlage = platziere(createButton("↺ Reset"), 990, 300, 96, "klein");
   ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
   ui.lVorlage.mousePressed(() => {
     if (window.confirm("Deinen Code für diese Aufgabe löschen und mit der Vorlage neu beginnen?")) {
@@ -323,13 +350,13 @@ function erstelleLaborUi() {
       laborStarten();
     }
   });
-  ui.lStart = platziere(createButton("▶ Ausführen"), 462, 340, 180, "primaer");
+  ui.lStart = platziere(createButton("▶ Ausführen"), 790, 340, 168, "primaer");
   ui.lStart.attribute("title", "Programm übersetzen und ausführen (Strg+Enter)");
   ui.lStart.mousePressed(() => {
     laborStarten();
     ui.lStart.elt.blur();
   });
-  ui.lPruefen = platziere(createButton("✓ Prüfen"), 652, 340, 116, "dunkel");
+  ui.lPruefen = platziere(createButton("✓ Prüfen"), 970, 340, 116, "dunkel");
   ui.lPruefen.attribute("title", "Programm mit mehreren Testeingaben prüfen");
   ui.lPruefen.mousePressed(() => {
     laborPruefen();
@@ -441,6 +468,9 @@ function laborGespeicherteSchrift() {
 function laborSchrift(f) {
   labor.schrift = Math.round(constrain(f, LABOR_SCHRIFT_MIN, LABOR_SCHRIFT_MAX) * 10) / 10;
   ui.lBox.elt.style.setProperty("--ed", String(labor.schrift));
+  const prozent = String(Math.round(labor.schrift * 100));
+  if (ui.lSchrift) ui.lSchrift.value(prozent);
+  if (laborFensterSchrift) laborFensterSchrift.value = prozent;
   try {
     localStorage.setItem(LABOR_SPEICHER + "schrift", String(labor.schrift));
   } catch (e) {
@@ -888,7 +918,7 @@ function laborTaste() {
 // Sichtbarkeit der Bedienelemente
 // -----------------------------------------------------------------------------
 function laborUiElemente() {
-  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lAbdocken, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lKleiner, ui.lGroesser, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
+  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lAbdocken, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lSchrift, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
 }
 
 function aktualisiereLaborUi(an) {
@@ -910,8 +940,6 @@ function aktualisiereLaborUi(an) {
   sperre(ui.lWeiter, !hat || labor.schritt >= n - 1);
   sperre(ui.lEnde, !hat || labor.schritt >= n - 1);
   sperre(ui.lRegler, !hat);
-  sperre(ui.lKleiner, labor.schrift <= LABOR_SCHRIFT_MIN);
-  sperre(ui.lGroesser, labor.schrift >= LABOR_SCHRIFT_MAX);
   beschrifte(ui.lAuto, labor.auto ? "■" : "▶▶");
   const max = String(Math.max(0, n - 1));
   if (ui.lRegler.elt.max !== max) {
@@ -993,15 +1021,6 @@ function zeichneLaborCodePanel() {
     textSize(12);
     text("Mit „Andocken“ kehrt er hierher zurück.", L_EDITOR.x + L_EDITOR.w / 2, L_EDITOR.y + L_EDITOR.h / 2 + 14);
   }
-  // Schriftgröße
-  fill(...FARBE.grau);
-  textSize(12);
-  textAlign(RIGHT, CENTER);
-  text("Schrift", 540, p.y + KOPF_H / 2 + 1);
-  textAlign(CENTER, CENTER);
-  textStyle(BOLD);
-  text(`${Math.round(labor.schrift * 100)} %`, 616, p.y + KOPF_H / 2 + 1);
-  textStyle(NORMAL);
   // Eingabe
   fill(...FARBE.grau);
   textStyle(BOLD);
