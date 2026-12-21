@@ -4,18 +4,17 @@
 //  Links:  Aufgabe und der Editor. Der Ablauf wird direkt im Quellcode
 //          angezeigt: gelb = Zeile wurde gerade ausgeführt, rot = als Nächstes.
 //          Darunter Meldungen und die Schrittsteuerung.
-//  Rechts: Speicher (Stack-Rahmen), Konsole, Prüfung bzw. Hinweise
+//  Rechts: Konsole und Prüfung bzw. Hinweise
 //  Ausführung: labor-interpreter.js (CppLauf), Aufgaben: labor-aufgaben.js
 // =============================================================================
 
-const P_L_AUFGABE = { x: 24, y: 84, w: 760, h: 196, titel: "Aufgabe" };
-const P_L_CODE = { x: 24, y: 296, w: 760, h: 588, titel: "Quellcode (C++)" };
-const P_L_SPEICHER = { x: 800, y: 84, w: 776, h: 384, titel: "Speicher (Stack)" };
-const P_L_KONSOLE = { x: 800, y: 484, w: 476, h: 400, titel: "Konsole" };
-const P_L_PRUEF = { x: 1292, y: 484, w: 284, h: 400, titel: "Prüfung" };
+const P_L_AUFGABE = { x: 24, y: 84, w: 1552, h: 196, titel: "Aufgabe" };
+const P_L_CODE = { x: 24, y: 296, w: 1080, h: 588, titel: "Quellcode (C++)" };
+const P_L_KONSOLE = { x: 1120, y: 296, w: 456, h: 282, titel: "Konsole" };
+const P_L_PRUEF = { x: 1120, y: 594, w: 456, h: 290, titel: "Hinweise" };
 
 // Lage der Teile im Quellcode-Panel
-const L_EDITOR = { x: 40, y: 386, w: 728, h: 400 };
+const L_EDITOR = { x: 40, y: 386, w: 1048, h: 400 };
 const L_STATUS_Y = 794;
 const L_STEUER_Y = 838;
 
@@ -773,7 +772,6 @@ function aktualisiereLaborUi(an) {
 function zeichneLabor() {
   zeichneLaborAufgabe();
   zeichneLaborCodePanel();
-  zeichneLaborSpeicher();
   zeichneLaborKonsole();
   zeichneLaborPruefung();
 }
@@ -945,51 +943,6 @@ function zeichneLaborStatus() {
   text(l ? "← → Schritt · Leertaste abspielen" : "„Ausführen“, dann Schritt für Schritt mit ← →", x + b, y + 18);
 }
 
-// --- Speicher ----------------------------------------------------------------------
-function zeichneLaborSpeicher() {
-  const p = P_L_SPEICHER;
-  panel(p);
-  noStroke();
-  fill(...FARBE.blass);
-  textFont(SCHRIFT);
-  textSize(12);
-  textAlign(RIGHT, CENTER);
-  text("? = noch kein Wert · gelb = gerade geändert", p.x + p.w - 16, p.y + KOPF_H / 2 + 1);
-  const b = { x: p.x + 18, y: p.y + KOPF_H + 12, w: p.w - 36, h: p.h - KOPF_H - 24 };
-  const l = labor.lauf;
-  if (!l) {
-    absatz(
-      "Schreibe links dein Programm und klicke auf „▶ Ausführen“.\n\nIm Quelltext erscheinen dann zwei Pfeile: gelb = diese Zeile wurde gerade ausgeführt, rot = diese Zeile ist als Nächstes dran. Hier siehst du dazu den Speicher: alle Variablen mit ihren Werten, Schritt für Schritt – mit ◀ ▶ (oder den Pfeiltasten) auch rückwärts.",
-      b.x + 8,
-      b.y + 6,
-      b.w - 16,
-      14,
-      FARBE.grau
-    );
-    return;
-  }
-  if (l.fehler && l.fehler.art === "syntax") {
-    absatz(
-      "Das Programm lässt sich nicht übersetzen – deshalb gibt es noch keinen Speicher. Die Fehlerzeile ist im Quelltext rot markiert.\n\nTipp: Oft liegt der Fehler in der Zeile davor (z. B. ein fehlendes ; oder eine fehlende Klammer).",
-      b.x + 8,
-      b.y + 6,
-      b.w - 16,
-      14,
-      FARBE.grau
-    );
-    return;
-  }
-  if (labor.geaendert) {
-    absatz("Der Code wurde geändert. Führe ihn neu aus, um den Speicher zu sehen.", b.x + 8, b.y + 6, b.w - 16, 14, FARBE.grau);
-    return;
-  }
-  const s = l.schritte[labor.schritt];
-  const vorher = labor.schritt > 0 ? l.schritte[labor.schritt - 1] : null;
-  if (s) {
-    zeichneLaborStack(s.bild, vorher ? vorher.bild : null, b.x, b.y, b.w, b.h);
-  }
-}
-
 // --- Konsole -----------------------------------------------------------------------
 function zeichneLaborKonsole() {
   const p = P_L_KONSOLE;
@@ -1049,243 +1002,6 @@ function zeichneLaborKonsole() {
     rect(Math.min(tx, kx + kb - 14), ky + 8 + letzte * zh + 1, 7, 14);
   }
 }
-
-// --- Stack -----------------------------------------------------------------------
-function laborRahmenHoehe(r) {
-  let h = 26 + 8;
-  for (const v of r.variablen) {
-    const w = r.vars[v.name];
-    if (Array.isArray(w)) {
-      h += Array.isArray(w[0]) ? 24 + 10 + Math.min(w.length, 4) * 24 + (w.length > 4 ? 14 : 0) : 24 + 34;
-    } else {
-      h += 24;
-    }
-  }
-  if (!r.variablen.length) {
-    h += 24;
-  }
-  if (r.rueckgabe !== undefined) {
-    h += 26;
-  }
-  return h;
-}
-
-function zeichneLaborStack(bild, altBild, x, y, w, hMax) {
-  if (!bild.length) {
-    absatz("(leer – das Programm ist beendet, alle Variablen wurden freigegeben)", x, y + 4, w, 12, FARBE.blass);
-    return;
-  }
-  // von oben (aktiver Rahmen) nach unten Platz verteilen; ältere ggf. einklappen
-  const hoehen = bild.map(laborRahmenHoehe);
-  const offen = bild.map(() => true);
-  let summe = hoehen.reduce((s, h) => s + h + 8, 0);
-  for (let i = 0; i < bild.length - 1 && summe > hMax; i++) {
-    if (bild[i].global) {
-      continue;
-    }
-    offen[i] = false;
-    summe -= hoehen[i] - 26;
-  }
-  let ry = y;
-  bild.forEach((r, i) => {
-    const aktiv = i === bild.length - 1;
-    const alt = altBild ? altBild.find((a, j) => j === i && a.name === r.name) : null;
-    if (ry > y + hMax - 26) {
-      return;
-    }
-    if (!offen[i]) {
-      zeichneLaborRahmenKopf(r, x, ry, w, false, true);
-      ry += 26 + 6;
-      return;
-    }
-    ry += zeichneLaborRahmen(r, x, ry, w, aktiv, alt ? alt.vars : null, i < bild.length - 1 ? bild[i + 1].name : null) + 8;
-  });
-}
-
-function zeichneLaborRahmenKopf(r, x, y, w, aktiv, eingeklappt, wartetAuf) {
-  stroke(...(aktiv ? FARBE.blau : FARBE.linie));
-  strokeWeight(aktiv ? 2 : 1);
-  fill(...(aktiv ? hell(FARBE.blau, 0.85) : FARBE.flaeche2));
-  rect(x, y, w, 26, 6, 6, eingeklappt ? 6 : 0, eingeklappt ? 6 : 0);
-  noStroke();
-  fill(...(aktiv ? FARBE.blau : FARBE.blass));
-  textFont(MONO);
-  textStyle(BOLD);
-  textSize(13);
-  textAlign(LEFT, CENTER);
-  text(r.titel, x + 10, y + 13);
-  textStyle(NORMAL);
-  textFont(SCHRIFT);
-  textSize(11);
-  textAlign(RIGHT, CENTER);
-  text(r.global ? "gilt im ganzen Programm" : aktiv ? "läuft gerade" : eingeklappt ? "eingeklappt" : `wartet auf ${wartetAuf}()`, x + w - 10, y + 13);
-}
-
-function zeichneLaborRahmen(r, x, y, w, aktiv, alt, wartetAuf) {
-  const hoehe = laborRahmenHoehe(r);
-  stroke(...(aktiv ? FARBE.blau : FARBE.linie));
-  strokeWeight(aktiv ? 2 : 1);
-  fill(...(aktiv ? FARBE.flaeche : FARBE.flaeche2));
-  rect(x, y, w, hoehe, 6);
-  zeichneLaborRahmenKopf(r, x, y, w, aktiv, false, wartetAuf);
-  let zy = y + 26 + 6;
-  if (!r.variablen.length) {
-    noStroke();
-    fill(...FARBE.blass);
-    textFont(SCHRIFT);
-    textSize(11);
-    textAlign(LEFT, CENTER);
-    text("(noch keine Variablen)", x + 12, zy + 12);
-  }
-  textFont(MONO);
-  textSize(11);
-  const einfach = r.variablen.filter((v) => !Array.isArray(r.vars[v.name]));
-  const typB = Math.max(40, ...einfach.map((v) => textWidth(v.typ))) + 12;
-  textSize(13);
-  textStyle(BOLD);
-  const nameB = Math.max(40, ...einfach.map((v) => textWidth(v.label))) + 16;
-  textStyle(NORMAL);
-  for (const v of r.variablen) {
-    const wert = r.vars[v.name];
-    const altWert = alt ? alt[v.name] : undefined;
-    const neu = alt && !Object.prototype.hasOwnProperty.call(alt, v.name);
-    noStroke();
-    fill(...FARBE.blass);
-    textFont(MONO);
-    textSize(11);
-    textAlign(LEFT, CENTER);
-    text(v.typ, x + 12, zy + 12);
-    fill(...(aktiv ? FARBE.text : FARBE.grau));
-    textSize(13);
-    textStyle(BOLD);
-    const liste = Array.isArray(wert);
-    textSize(11);
-    const listenNameX = x + 12 + textWidth(v.typ) + 10;
-    textSize(13);
-    text(v.label, liste ? listenNameX : x + 12 + typB, zy + 12);
-    textStyle(NORMAL);
-    if (v.param || v.verweis) {
-      fill(...FARBE.blass);
-      textFont(SCHRIFT);
-      textSize(11);
-      textAlign(RIGHT, CENTER);
-      text(v.verweis ? `Verweis auf ${v.verweis}` : "Parameter", x + w - 12, zy + 12);
-    }
-    if (liste) {
-      zy += 24;
-      if (Array.isArray(wert[0])) {
-        zy += 10; // Platz für die Spaltennummern
-        const zeilenZahl = Math.min(wert.length, 4);
-        for (let zr = 0; zr < zeilenZahl; zr++) {
-          noStroke();
-          fill(...FARBE.blass);
-          textFont(MONO);
-          textSize(10);
-          textAlign(RIGHT, CENTER);
-          text(`[${zr}]`, x + 36, zy + 12);
-          laborZellen(wert[zr], altWert && !neu ? altWert[zr] : null, x + 42, zy, w - 54, aktiv, zr === 0);
-          zy += 24;
-        }
-        if (wert.length > 4) {
-          fill(...FARBE.blass);
-          textFont(SCHRIFT);
-          textSize(10);
-          textAlign(LEFT, CENTER);
-          text(`… insgesamt ${wert.length} Zeilen`, x + 42, zy + 5);
-          zy += 14;
-        }
-      } else {
-        laborZellen(wert, neu ? null : altWert, x + 12, zy + 10, w - 24, aktiv, true);
-        zy += 34;
-      }
-      continue;
-    }
-    const wx = x + 12 + typB + nameB;
-    const geaendert = alt && !neu && altWert !== wert && wert !== undefined;
-    const txt = wert === undefined ? "?" : wert;
-    textFont(MONO);
-    textSize(13);
-    const kb = Math.min(w - (wx - x) - 90, Math.max(54, textWidth(txt) + 24));
-    stroke(...FARBE.linie);
-    strokeWeight(1);
-    fill(...(geaendert || (neu && wert !== undefined) ? hell(FARBE.senf, 0.62) : FARBE.flaeche));
-    if (wert === undefined) {
-      drawingContext.setLineDash([4, 3]);
-    }
-    rect(wx, zy + 2, kb, 20, 3);
-    drawingContext.setLineDash([]);
-    noStroke();
-    fill(...(wert === undefined ? FARBE.blass : aktiv ? FARBE.text : FARBE.grau));
-    textStyle(geaendert ? BOLD : NORMAL);
-    textAlign(LEFT, CENTER);
-    text(kuerze(txt, kb - 12), wx + 8, zy + 12);
-    textStyle(NORMAL);
-    zy += 24;
-  }
-  if (r.rueckgabe !== undefined) {
-    noStroke();
-    fill(...FARBE.gruen);
-    textFont(SCHRIFT);
-    textStyle(BOLD);
-    textSize(12);
-    textAlign(LEFT, CENTER);
-    text("Rückgabewert", x + 12, zy + 12);
-    textStyle(NORMAL);
-    fill(...FARBE.gruenFlaeche);
-    rect(x + 12 + typB + nameB, zy + 2, Math.max(54, textWidth(r.rueckgabe) + 24), 20, 3);
-    fill(...FARBE.gruen);
-    textFont(MONO);
-    textSize(13);
-    text(r.rueckgabe, x + 20 + typB + nameB, zy + 12);
-  }
-  return hoehe;
-}
-
-// Array-Zellen mit Index; bei sehr langen Arrays nur der Anfang
-function laborZellen(liste, alt, x, y, b, aktiv, mitIndex) {
-  textFont(MONO);
-  textSize(12);
-  const n = liste.length;
-  const breiteste = Math.max(16, ...liste.slice(0, 40).map((w) => textWidth(w === undefined ? "?" : w))) + 12;
-  const zb = Math.max(28, Math.min(70, breiteste));
-  let anzahl = Math.floor(b / zb);
-  const gekuerzt = anzahl < n;
-  if (gekuerzt) {
-    anzahl = Math.max(1, Math.floor((b - 70) / zb));
-  } else {
-    anzahl = n;
-  }
-  for (let i = 0; i < anzahl; i++) {
-    const w = liste[i];
-    const zx = x + i * zb;
-    const geaendert = alt && alt[i] !== w && w !== undefined;
-    if (mitIndex) {
-      noStroke();
-      fill(...FARBE.blass);
-      textSize(9);
-      textAlign(CENTER, BOTTOM);
-      text(String(i), zx + zb / 2, y);
-    }
-    stroke(...FARBE.linie);
-    strokeWeight(1);
-    fill(...(geaendert ? hell(FARBE.senf, 0.62) : w === undefined ? FARBE.flaeche2 : FARBE.flaeche));
-    rect(zx, y + 1, zb, 20);
-    noStroke();
-    fill(...(w === undefined ? FARBE.blass : aktiv ? FARBE.text : FARBE.grau));
-    textSize(12);
-    textAlign(CENTER, CENTER);
-    text(kuerze(w === undefined ? "?" : w, zb - 4), zx + zb / 2, y + 11);
-  }
-  if (gekuerzt) {
-    noStroke();
-    fill(...FARBE.blass);
-    textFont(SCHRIFT);
-    textSize(11);
-    textAlign(LEFT, CENTER);
-    text(`… ${n} Elemente`, x + anzahl * zb + 8, y + 11);
-  }
-}
-
 
 // Die letzten maxZ Bildschirmzeilen der Konsole; lange Zeilen werden nach
 // „spalten“ Zeichen umgebrochen. Gearbeitet wird vom Ende her, damit auch
