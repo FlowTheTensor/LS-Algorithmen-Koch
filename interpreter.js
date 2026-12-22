@@ -118,8 +118,9 @@ function istGanzzahl(typ) {
 }
 // Funktionskopf im Struktogramm / PAP: „Funktion backzeitBerechnen(Ganzzahl belag) : Ganzzahl“
 function funktionKopf(f, mitWort) {
-  const params = f.params.map((p) => `${typName(p.typ)} ${p.name}`).join(", ");
-  return `${mitWort === false ? "" : "Funktion "}${f.name}(${params}) : ${typName(f.typ)}`;
+  const params = f.params.map((p) => `${p.ref ? "Referenz auf " : ""}${typName(p.typ)} ${p.name}`).join(", ");
+  const rueck = f.typ === "void" ? "" : ` : ${typName(f.typ)}`;
+  return `${mitWort === false ? "" : "Funktion "}${f.name}(${params})${rueck}`;
 }
 
 // Darstellung im Struktogramm / PAP – sprachneutral statt C++:
@@ -188,12 +189,19 @@ function sclAusdruck(ausdruck) {
 // Datentyp einer Variablen (C++-Name) oder undefined
 function leseTyp(z, name) {
   const rahmen = z.rahmen[z.rahmen.length - 1];
+  if (rahmen && rahmen.refs && rahmen.refs[name]) {
+    return z.typen && z.typen[rahmen.refs[name]];
+  }
   const bereich = rahmen || z;
   return bereich.typen && Object.prototype.hasOwnProperty.call(bereich.vars, name) ? bereich.typen[name] : undefined;
 }
 
 function leseVariable(z, name) {
   const rahmen = z.rahmen[z.rahmen.length - 1];
+  if (rahmen && rahmen.refs && rahmen.refs[name]) {
+    // Referenzparameter: anderer Name für die Variable des Hauptprogramms
+    return z.vars[rahmen.refs[name]];
+  }
   if (rahmen && Object.prototype.hasOwnProperty.call(rahmen.vars, name)) {
     return rahmen.vars[name];
   }
@@ -209,6 +217,12 @@ function leseVariable(z, name) {
 // typ: Datentyp beim Anlegen (neu). Eine Ganzzahl-Variable schneidet Nachkommastellen ab wie in C++.
 function schreibeVariable(z, name, wert, neu, typ) {
   const rahmen = z.rahmen[z.rahmen.length - 1];
+  if (rahmen && rahmen.refs && rahmen.refs[name]) {
+    const ziel = rahmen.refs[name];
+    const t = z.typen && z.typen[ziel];
+    z.vars[ziel] = istGanzzahl(t) && typeof wert === "number" && !Number.isInteger(wert) ? Math.trunc(wert) : wert;
+    return;
+  }
   const bereich = rahmen || z;
   if (!neu && !Object.prototype.hasOwnProperty.call(bereich.vars, name)) {
     if (rahmen) {
@@ -226,7 +240,16 @@ function schreibeVariable(z, name, wert, neu, typ) {
   bereich.vars[name] = istGanzzahl(t) && typeof wert === "number" && !Number.isInteger(wert) ? Math.trunc(wert) : wert;
 }
 
+// gedachte Speicheradresse einer Variablen des Hauptprogramms (für die Referenz-Darstellung)
+function adresseVon(z, name) {
+  const i = Object.keys(z.vars).indexOf(name);
+  return i < 0 ? "?" : `0x${(0x100 + 4 * i).toString(16)}`;
+}
+
 function wertText(w) {
+  if (w && typeof w === "object" && w.__ref) {
+    return `→ ${w.__ref}`;
+  }
   if (w === undefined || w === null) {
     return "–";
   }
@@ -448,7 +471,7 @@ function cppZeilen(prog) {
   }
   // Richtlinie (Skript S. 42): Funktionen vor main() deklarieren (Prototyp)
   // und nach main() definieren.
-  const kopf = (f) => `${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.name}`).join(", ")})`;
+  const kopf = (f) => `${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.ref ? "&" : ""}${p.name}`).join(", ")})`;
   const funktionen = prog.funktionen || [];
   for (const f of funktionen) {
     zeile(`${kopf(f)};   // Deklaration (Prototyp)`, null, 0, { prototyp: f.name });
@@ -538,8 +561,15 @@ function sclZeilen(prog) {
     }
   }
   for (const f of prog.funktionen || []) {
-    zeile(`FUNCTION "${f.name}" : Int`, null, 0);
-    zeile(`// Eingänge: ${f.params.map((p) => p.name).join(", ")}`, null, 0);
+    zeile(`FUNCTION "${f.name}" : ${f.typ === "void" ? "Void" : "Int"}`, null, 0);
+    const ein = f.params.filter((p) => !p.ref).map((p) => p.name);
+    const durch = f.params.filter((p) => p.ref).map((p) => p.name);
+    if (ein.length) {
+      zeile(`// Eingänge (VAR_INPUT): ${ein.join(", ")}`, null, 0);
+    }
+    if (durch.length) {
+      zeile(`// Durchgänge (VAR_IN_OUT): ${durch.join(", ")}`, null, 0);
+    }
     zeile("BEGIN", null, 0);
     block(f.rumpf, 1);
     zeile("END_FUNCTION", null, 0);
@@ -694,13 +724,28 @@ function* fuehreKnoten(k, z, prog) {
     case "aufruf": {
       const f = (prog.funktionen || []).find((x) => x.name === k.name);
       const args = k.args.map((a) => werte(a, z));
-      const rahmen = { name: k.name, vars: {}, typen: {} };
+      const rahmen = { name: k.name, vars: {}, typen: {}, refs: {} };
       f.params.forEach((p, i) => {
+        if (p.ref) {
+          const ziel = k.args[i];
+          if (!/^[A-Za-z_]\w*$/.test(ziel) || !Object.prototype.hasOwnProperty.call(z.vars, ziel)) {
+            throw new KochFehler(`Für den Referenzparameter „${p.name}“ muss eine Variable des Hauptprogramms übergeben werden.`, "geltung");
+          }
+          rahmen.refs[p.name] = ziel;
+          return;
+        }
         rahmen.typen[p.name] = p.typ;
         rahmen.vars[p.name] = istGanzzahl(p.typ) && typeof args[i] === "number" ? Math.trunc(args[i]) : args[i];
       });
       z.rahmen.push(rahmen);
-      yield { knoten: k, text: `Aufruf ${k.name}(${args.map(wertText).join(", ")}): Die Parameter werden als lokale Variablen angelegt.`, aufruf: true };
+      const refText = Object.keys(rahmen.refs).map((n) => `${n} ist ein anderer Name für ${rahmen.refs[n]}`).join(", ");
+      yield {
+        knoten: k,
+        text: refText
+          ? `Aufruf ${k.name}(${k.args.join(", ")}): keine Kopie – ${refText}.`
+          : `Aufruf ${k.name}(${args.map(wertText).join(", ")}): Die Parameter werden als lokale Variablen angelegt.`,
+        aufruf: true,
+      };
       let rueck;
       try {
         yield* fuehreBlock(f.rumpf, z, prog);
@@ -721,7 +766,7 @@ function* fuehreKnoten(k, z, prog) {
         schreibeVariable(z, k.ziel, (k.plus ? alt : 0) + (rueck === undefined ? 0 : rueck), !!k.neu, k.typ || f.typ || "int");
         yield { knoten: k, text: `${k.name}() liefert ${wertText(rueck)} zurück. Die lokalen Variablen verschwinden. ${k.ziel} ist jetzt ${wertText(leseVariable(z, k.ziel))}.` };
       } else {
-        yield { knoten: k, text: `${k.name}() ist fertig. ${rueck !== undefined ? `Der Rückgabewert ${wertText(rueck)} wird nicht gespeichert und geht verloren!` : ""}` };
+        yield { knoten: k, text: `${k.name}() ist fertig. ${rueck !== undefined ? `Der Rückgabewert ${wertText(rueck)} wird nicht gespeichert und geht verloren!` : f.params.some((p) => p.ref) ? "Was sie über die Referenzen geschrieben hat, steht direkt in den Variablen des Hauptprogramms." : ""}` };
       }
       return;
     }

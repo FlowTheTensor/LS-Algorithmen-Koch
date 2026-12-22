@@ -148,6 +148,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
 | 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` gibt beiden Pizzen die falsche Zeit; `auswahl == 2` beim kleinen Roboter: die Variable gehört dem großen Roboter (Hauptprogramm); Aufruf ohne `backzeit ←`: der große schreibt die gesagte Backzeit nicht auf, gewartet wird 0 Minuten; `backzeitBerechnen(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` stand nur auf dem Zettel des kleinen Roboters und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
+| 5 (Referenz) | Bedingung, Aufruf, Warten | Umschalter „Referenz (by reference)“: `void backzeitBerechnen(int &belag, int &minuten)`, kein `return`. `backzeitBerechnen(backzeit, auswahl)` vertauscht die Adressen – der kleine Roboter schreibt die Backzeit in die Zeile `auswahl`, `backzeit` bleibt 0; `warten(minuten)`: so heißt die Zeile nur beim kleinen Roboter |
 
 ## Funktionsprüfung mit Testfällen
 
@@ -194,6 +195,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Geltungsbereich:** In Stufe 5 die Bedingung auf `auswahl == 2` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt der kleine Roboter (Funktion) `auswahl` nicht, obwohl der Wert doch als `belag` ankommt?
 - **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `backzeitBerechnen(belag)`, wann verschwindet er – und mit ihm `minuten`?
 - **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
+- **Wert oder Referenz:** In Stufe 5 mit dem Umschalter unter „Alle Testfälle prüfen“ zwischen „Wert (call by value)“ und „Referenz (by reference)“ wechseln. Bei der Wertübergabe hat jeder Roboter seinen eigenen Zettel, der große sagt dem kleinen die Zahl, der kleine sagt die Backzeit zurück. Bei der Referenzübergabe liegt in der Mitte ein gemeinsamer Zettel mit Speicheradressen (0x100, 0x104 …). Der große sagt dem kleinen nur die Adressen, der kleine notiert sie (`belag → 0x104`), geht zum gemeinsamen Zettel, liest und schreibt dort; am Zettel steht dann der zweite Name (`≙ belag`). Frage: Warum braucht die Referenzversion kein `return`?
 - **Rückgabewert:** Was passiert, wenn man `backzeitBerechnen(auswahl)` aufruft, ohne das Ergebnis in `backzeit` zu speichern? Und warum klappt `warten(10)` nur bei einer der beiden Bestellungen?
 - **Deklaration und Definition:** In der C++-Ansicht steht der Prototyp vor `main()`, die Definition danach. Was meldet der Compiler, wenn man den Prototyp löscht?
 - **Vom Struktogramm zum Code:** Ein gelöstes Rezept in der C++-Ansicht abschreiben und in der eigenen Entwicklungsumgebung ausführen (Küchenaktionen durch `cout`-Ausgaben ersetzen).

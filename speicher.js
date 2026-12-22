@@ -47,12 +47,16 @@ function speicherRahmen(prog, z) {
   });
   for (const r of z.rahmen) {
     const f = (prog.funktionen || []).find((x) => x.name === r.name);
-    const params = f ? f.params.map((p) => ({ name: p.name, typ: p.typ, param: true })) : [];
+    const params = f ? f.params.map((p) => ({ name: p.name, typ: p.ref ? `${p.typ}&` : p.typ, param: true })) : [];
     const lokal = f ? deklarationen(f.rumpf).filter((d) => !params.some((p) => p.name === d.name)) : [];
+    const vars = Object.assign({}, r.vars);
+    for (const n of Object.keys(r.refs || {})) {
+      vars[n] = { __ref: r.refs[n] };
+    }
     liste.push({
       titel: `${r.name}(${params.map((p) => p.name).join(", ")})`,
       name: r.name,
-      vars: r.vars,
+      vars,
       variablen: mitExtras(params.concat(lokal), r.vars, r.typen),
     });
   }

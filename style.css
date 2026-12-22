@@ -189,7 +189,9 @@ button.ui.beispiel:hover:not(:disabled) {
 }
 
 button.ui.beispiel.aktiv,
-button.ui.beispiel.aktiv:hover:not(:disabled) {
+button.ui.beispiel.aktiv:hover:not(:disabled),
+button.ui.umschalter.aktiv,
+button.ui.umschalter.aktiv:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;

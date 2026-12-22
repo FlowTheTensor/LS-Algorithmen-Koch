@@ -74,6 +74,9 @@ function varSpalte(name, lokal) {
     lies: (z) => {
       if (lokal) {
         const r = z.rahmen[z.rahmen.length - 1];
+        if (r && r.refs && r.refs[name]) {
+          return `→ ${adresseVon(z, r.refs[name])} (${r.refs[name]})`;
+        }
         return r && Object.prototype.hasOwnProperty.call(r.vars, name) ? r.vars[name] : undefined;
       }
       return Object.prototype.hasOwnProperty.call(z.vars, name) ? z.vars[name] : undefined;
@@ -513,6 +516,9 @@ const REZEPT_LISTE = {
 //  einen Zettel mit einer Zahl (Wertübergabe). Der kleine Roboter rechnet auf
 //  seinem Notizblock (lokale Variablen) die Backzeit aus und reicht einen
 //  Zettel mit dem Ergebnis zurück (Rückgabewert). Danach wirft er den Block weg.
+//  Umschalter Referenzübergabe: gemeinsamer Zettel mit Speicheradressen in der
+//  Mitte; der große sagt dem kleinen nur die Adressen, beide lesen und
+//  schreiben dort (void-Funktion mit int& belag, int& minuten).
 const BED_KAESE = ["belag == 2", "belag == 1", "auswahl == 2"];
 const RUF_OPT = [
   { ziel: "backzeit", args: ["auswahl"] },
@@ -528,7 +534,11 @@ function warteAktion(arg) {
       n = werte(arg, z);
     } catch (e) {
       if (arg === "minuten") {
-        throw new KochFehler("Der große Roboter kennt „minuten“ nicht – die Variable stand nur auf dem Zettel des kleinen Roboters (Funktion) und ist nach return weggeworfen. Zurück kommt nur der Zettel mit dem Rückgabewert, gespeichert in backzeit.");
+        throw new KochFehler(
+          UEBERGABE_REF
+            ? "Der große Roboter kennt „minuten“ nicht – so nennt nur der kleine Roboter die Zeile backzeit auf dem gemeinsamen Zettel. Der große heißt sie backzeit."
+            : "Der große Roboter kennt „minuten“ nicht – die Variable stand nur auf dem Zettel des kleinen Roboters (Funktion) und ist nach return weggeworfen. Zurück kommt nur der Zettel mit dem Rückgabewert, gespeichert in backzeit."
+        );
       }
       throw e;
     }
@@ -539,52 +549,71 @@ function warteAktion(arg) {
   });
 }
 
+// Umschalter in Stufe 5: Wertübergabe (call by value) oder Referenzübergabe (call by reference)
+let UEBERGABE_REF = false;
+const RUF_OPT_REF = [
+  { ziel: null, args: ["auswahl", "backzeit"] },
+  { ziel: null, args: ["backzeit", "auswahl"] },
+  { ziel: null, args: ["belag", "minuten"] },
+];
+
 const REZEPT_FUNKTION = {
   id: "funktion",
   name: "Funktionen",
   rang: "Küchenchef",
   titel: "Großer und kleiner Roboter",
-  untertitel: "Stufe 5 · Funktionen: Wertübergabe, Verzweigung in der Funktion, Rückgabewert",
-  auftrag:
-    "Der große Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse, und schiebt die Pizza in den Ofen. Wie lange sie backen muss, rechnet der kleine Roboter aus (Funktion backzeitBerechnen): Er bekommt einen Zettel mit der Auswahl, rechnet 10 Minuten, bei extra Käse 1 Minute mehr, und reicht einen Zettel mit dem Ergebnis zurück. Der große Roboter wartet genau so lange.",
-  tipp: "Jeder Roboter hat seinen eigenen Zettel. Der große sagt dem kleinen nur die Zahl – der kleine schreibt sie als belag auf seinen Zettel (Kopie, call by value). Am Ende sagt er die Backzeit zurück, der große schreibt sie als backzeit auf seinen Zettel. Der Zettel des kleinen wird nach return weggeworfen.",
-  luecken: [
-    { id: "bed", label: "Bedingung", optionen: BED_KAESE },
-    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "backzeitBerechnen", args: r.args, ziel: r.ziel }, PFEIL)) },
-    { id: "warten", label: "Warten", optionen: WARTE_OPT.map((a) => `warten(${a})`) },
-  ],
-  bau(w) {
-    const pruefe = wenn(
-      w.bed >= 0 ? BED_KAESE[w.bed] : null,
-      [zuw("minuten", "minuten + 1")],
-      []
-    );
-    pruefe.luecke = "bed";
-    const rumpf = [
-      zuw("minuten", 10, true),
-      pruefe,
-      rueckgabe("minuten"),
+  get untertitel() {
+    return UEBERGABE_REF
+      ? "Stufe 5 · Funktionen: Referenzübergabe (call by reference), Verzweigung in der Funktion"
+      : "Stufe 5 · Funktionen: Wertübergabe (call by value), Verzweigung in der Funktion, Rückgabewert";
+  },
+  get auftrag() {
+    return UEBERGABE_REF
+      ? "Der große Roboter fragt den Gast (1 = normal, 2 = extra Käse) und schiebt die Pizza ein. Die Backzeit rechnet der kleine Roboter aus: 10 Minuten, bei extra Käse 1 mehr. Beide arbeiten auf dem gemeinsamen Zettel in der Mitte."
+      : "Der große Roboter fragt den Gast (1 = normal, 2 = extra Käse) und schiebt die Pizza ein. Die Backzeit rechnet der kleine Roboter aus: 10 Minuten, bei extra Käse 1 mehr. Der große wartet genau so lange.";
+  },
+  get tipp() {
+    return UEBERGABE_REF
+      ? "Der große sagt dem kleinen nur die Adressen auf dem gemeinsamen Zettel. belag und minuten sind andere Namen für auswahl und backzeit – keine Kopie, kein return."
+      : "Jeder Roboter hat seinen eigenen Zettel: Der kleine bekommt nur eine Kopie der Zahl und sagt die Backzeit mit return zurück.";
+  },
+  get luecken() {
+    const opt = UEBERGABE_REF ? RUF_OPT_REF : RUF_OPT;
+    return [
+      { id: "bed", label: "Bedingung", optionen: BED_KAESE },
+      { id: "ruf", label: "Aufruf", optionen: opt.map((r) => aufrufText({ name: "backzeitBerechnen", args: r.args, ziel: r.ziel }, PFEIL)) },
+      { id: "warten", label: "Warten", optionen: WARTE_OPT.map((a) => `warten(${a})`) },
     ];
+  },
+  bau(w) {
+    const ref = UEBERGABE_REF;
+    const pruefe = wenn(w.bed >= 0 ? BED_KAESE[w.bed] : null, [zuw("minuten", "minuten + 1")], []);
+    pruefe.luecke = "bed";
+    const rumpf = ref ? [zuw("minuten", 10), pruefe] : [zuw("minuten", 10, true), pruefe, rueckgabe("minuten")];
     let ruf;
     if (w.ruf >= 0) {
-      const r = RUF_OPT[w.ruf];
+      const r = (ref ? RUF_OPT_REF : RUF_OPT)[w.ruf];
       ruf = aufruf("backzeitBerechnen", r.args, r.ziel, false, false, "int");
     } else {
       ruf = leer("ruf");
     }
     ruf.luecke = "ruf";
-    ruf.station = "helfer";
+    ruf.station = ref ? "helferRef" : "helfer";
     const warte = w.warten >= 0 ? L("warten", warteAktion(WARTE_OPT[w.warten])) : leer("warten");
+    const params = ref
+      ? [{ name: "belag", typ: "int", ref: true }, { name: "minuten", typ: "int", ref: true }]
+      : [{ name: "belag", typ: "int" }];
+    const st = ref ? "zettel" : "teller";
     return {
-      funktionen: [{ name: "backzeitBerechnen", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
+      funktionen: [{ name: "backzeitBerechnen", typ: ref ? "void" : "int", params, rumpf }],
       haupt: [
-        zuw("backzeit", 0, true),
+        Object.assign(zuw("backzeit", 0, true), ref ? { station: "zettel" } : {}),
         Object.assign(aus('"1 = normal / 2 = mit extra Käse"'), { station: "teller" }),
         Object.assign(
           ein("auswahl", "Gast", (z, t) => {
             z.k.ofen.extra = t === 2;
           }, "int"),
-          { station: "teller" }
+          { station: st }
         ),
         aktion("Pizza in den Ofen (250 °C)", "pizzaEinschieben();", '"Pizza_einschieben"();', "ofen", (z) => {
           z.k.ofen.pizza = true;
@@ -604,7 +633,11 @@ const REZEPT_FUNKTION = {
       ],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, gewartet: null, extra: false }, helfer: { zettel: null, gespeichert: false } }),
+  kueche: () =>
+    Object.assign(kuecheLeer(), {
+      ofen: { temp: null, pizza: false, gewartet: null, extra: false },
+      helfer: { zettel: null, gespeichert: false, ref: UEBERGABE_REF },
+    }),
   spalten: [
     varSpalte("auswahl"),
     varSpalte("backzeit"),
@@ -619,7 +652,12 @@ const REZEPT_FUNKTION = {
       const soll = a === 2 ? 11 : 10;
       const o = z.k.ofen;
       if (o.gewartet === 0) {
-        return { ok: false, text: "Der große Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Zettel mit dem Rückgabewert ist auf den Boden gefallen (nicht gespeichert)." };
+        return {
+          ok: false,
+          text: z.k.helfer.ref
+            ? "Der große Roboter hat 0 Minuten gewartet – backzeit wurde nie überschrieben. Stimmt die Reihenfolge der Adressen beim Aufruf?"
+            : "Der große Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Zettel mit dem Rückgabewert ist auf den Boden gefallen (nicht gespeichert).",
+        };
       }
       if (o.gewartet !== soll) {
         return {

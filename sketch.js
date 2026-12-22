@@ -182,6 +182,7 @@ let aufloesung = false; // in der Prüfung: Ablauf wird gezeigt
 let freigaben = REZEPTE.map(() => false);
 let stempel = null;
 
+let helferX = null; // Position des kleinen Roboters (Stufe 5)
 let lueckenRechtecke = {}; // id → {x, y, w, h} im Struktogramm
 let roboterX = 320;
 let fehlerMeldung = null;
@@ -434,7 +435,10 @@ function schritt() {
     lauf.letzter = r.value;
     lauf.nr++;
     const k = r.value.knoten;
-    if (k.station) {
+    if (k.t === "aufruf" && !r.value.aufruf && lauf.z.k.helfer && lauf.z.k.helfer.ref) {
+      // Referenz: der große Roboter liest das Ergebnis selbst auf dem gemeinsamen Zettel
+      lauf.z.k.station = "zettel";
+    } else if (k.station) {
       lauf.z.k.station = k.station;
     } else if (k.t === "ein" || k.t === "aus") {
       lauf.z.k.station = "tafel";
@@ -803,7 +807,7 @@ function zeichneStatus() {
 // =============================================================================
 // Küche
 // =============================================================================
-const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120, helfer: 196 };
+const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120, helfer: 196, helferRef: 150, zettel: 360 };
 
 function stationX(s) {
   return P_KUECHE.x + (STATIONEN[s] || STATIONEN.start);
@@ -842,7 +846,11 @@ function zeichneKueche() {
   zeichneOfen(x0 + 330, boden - 236, k);
   zeichneTeller(x0 + 476, boden - 110, k);
   if (k.helfer) {
-    zeichneHelfer(x0 + 56, boden - 2, z, false);
+    // Referenz: der kleine Roboter geht zum gemeinsamen Zettel, solange die Funktion läuft
+    const amZettel = k.helfer.ref && z && z.rahmen.length && !(lauf && lauf.letzter && lauf.letzter.aufruf);
+    const ziel = x0 + (amZettel ? 268 : 56);
+    helferX = helferX === null ? ziel : helferX + (ziel - helferX) * 0.18;
+    zeichneHelfer(helferX, boden - 2, z, false);
   }
   push();
   translate(roboterX, boden - 2);
@@ -850,8 +858,11 @@ function zeichneKueche() {
   zeichneRoboter(0, 0);
   pop();
   if (k.helfer) {
-    zeichneHelfer(x0 + 56, boden - 2, z, true);
-    zeichneHelferDialog(x0 + 56, roboterX, boden, z, k);
+    if (k.helfer.ref) {
+      zeichneGemeinsamerZettel(x0 + 262, boden - 198, z);
+    }
+    zeichneHelfer(helferX, boden - 2, z, true);
+    zeichneHelferDialog(helferX, roboterX, boden, z, k);
   }
   zeichneSprechblase(boden);
 }
@@ -1068,7 +1079,7 @@ function zeichneHelfer(x, yBoden, z, nurBlock) {
     return;
   }
   // eigener Zettel des kleinen Roboters: existiert nur, solange die Funktion läuft
-  const namen = Object.keys(r.vars);
+  const namen = Object.keys(r.refs || {}).concat(Object.keys(r.vars));
   const bw = 114;
   const bh = 26 + namen.length * 16;
   const bx = x - 38;
@@ -1089,7 +1100,8 @@ function zeichneHelfer(x, yBoden, z, nurBlock) {
   textSize(12);
   namen.forEach((n, i) => {
     fill(...FARBE.blau);
-    text(`${n} = ${wertText(r.vars[n])}`, bx + 8, by + 26 + i * 16);
+    const zeile = r.refs && r.refs[n] ? `${n} → ${adresseVon(z, r.refs[n])}` : `${n} = ${wertText(r.vars[n])}`;
+    text(zeile, bx + 8, by + 26 + i * 16);
   });
 }
 
@@ -1100,7 +1112,7 @@ function zeichneHelferDialog(hx, rx, boden, z, k) {
     return;
   }
   const namen = Object.keys(z.vars).filter((n) => n !== "backzeit" || Object.keys(z.vars).includes("auswahl"));
-  if (namen.includes("auswahl")) {
+  if (namen.includes("auswahl") && !k.helfer.ref) {
     const bw = 136;
     const bh = 26 + namen.length * 16;
     const bx = Math.min(rx - bw / 2, P_KUECHE.x + P_KUECHE.w - bw - 16);
@@ -1127,7 +1139,10 @@ function zeichneHelferDialog(hx, rx, boden, z, k) {
   if (!s || !s.knoten || s.knoten.t !== "aufruf") {
     return;
   }
-  if (s.aufruf) {
+  if (s.aufruf && k.helfer.ref) {
+    // Referenz: der große sagt nur, wo die Werte auf dem gemeinsamen Zettel stehen
+    zeichneRuf(rx + 26, boden - 100, `„${s.knoten.args.map((a) => adresseVon(z, a)).join(" und ")}“`, true);
+  } else if (s.aufruf) {
     // große Roboter sagt die Zahl – der kleine schreibt sie auf seinen eigenen Zettel
     const r = z.rahmen[z.rahmen.length - 1];
     const w = r ? r.vars[Object.keys(r.vars)[0]] : "";
@@ -1144,6 +1159,52 @@ function zeichneHelferDialog(hx, rx, boden, z, k) {
       text("– verloren!", hx + 68, boden - 26);
     }
   }
+}
+
+// gemeinsamer Zettel (Variablen des Hauptprogramms mit Speicheradresse); bei
+// laufender Funktion steht der zweite Name (Referenzparameter) daneben
+function zeichneGemeinsamerZettel(cx, y, z) {
+  if (!z) {
+    return;
+  }
+  const namen = Object.keys(z.vars);
+  const r = z.rahmen.length ? z.rahmen[z.rahmen.length - 1] : null;
+  const alias = {};
+  if (r && r.refs) {
+    for (const [p, ziel] of Object.entries(r.refs)) {
+      alias[ziel] = p;
+    }
+  }
+  const bw = 236;
+  const bh = 26 + Math.max(1, namen.length) * 17;
+  const bx = cx - bw / 2;
+  stroke(...FARBE.linie);
+  strokeWeight(1);
+  fill(255);
+  rect(bx, y, bw, bh, 3);
+  noStroke();
+  fill(...FARBE.senf);
+  rect(bx, y, bw, 5, 3, 3, 0, 0);
+  fill(...FARBE.text);
+  textFont(SCHRIFT);
+  textSize(10);
+  textAlign(LEFT, TOP);
+  text("gemeinsamer Zettel (Speicher)", bx + 6, y + 9);
+  textFont(MONO);
+  textSize(12);
+  namen.forEach((n, i) => {
+    const yy = y + 26 + i * 17;
+    fill(...FARBE.grau);
+    text(adresseVon(z, n), bx + 6, yy);
+    fill(...FARBE.text);
+    text(`${n} = ${wertText(z.vars[n])}`, bx + 50, yy);
+    if (alias[n]) {
+      fill(...FARBE.blau);
+      textAlign(RIGHT, TOP);
+      text(`≙ ${alias[n]}`, bx + bw - 6, yy);
+      textAlign(LEFT, TOP);
+    }
+  });
 }
 
 // kleine Sprechblase: links = Spitze zeigt nach links unten

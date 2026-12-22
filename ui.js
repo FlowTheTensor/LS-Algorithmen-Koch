@@ -176,6 +176,20 @@ function erstelleUi() {
     ui.tempo.elt.blur();
   });
   ui.alleTests = platziere(createButton("✓ Alle Testfälle prüfen"), 1294, 536, 264, "primaer");
+  // Stufe 5: Umschalter Wertübergabe / Referenzübergabe
+  ui.perWert = platziere(createButton("Wert (call by value)"), 1294, 590, 130, "klein", "umschalter");
+  ui.perRef = platziere(createButton("Referenz (by reference)"), 1428, 590, 130, "klein", "umschalter");
+  ui.perWert.attribute("title", "Der kleine Roboter bekommt eine Kopie der Zahl und gibt die Backzeit mit return zurück");
+  ui.perRef.attribute("title", "Beide Roboter arbeiten auf einem gemeinsamen Zettel – übergeben werden nur die Adressen");
+  const umschalten = (ref) => {
+    if (UEBERGABE_REF !== ref) {
+      UEBERGABE_REF = ref;
+      befuelltFuer = -1;
+      stufeWechseln(stufe, true);
+    }
+  };
+  ui.perWert.mousePressed(() => umschalten(false));
+  ui.perRef.mousePressed(() => umschalten(true));
   ui.alleTests.mousePressed(() => {
     alleTestfaellePruefen();
     ui.alleTests.elt.blur();
@@ -299,7 +313,7 @@ function aktualisiereUi() {
   klasse(ui.modusLabor, "aktiv", imLabor);
   aktualisiereLaborUi(imLabor);
   if (imLabor) {
-    const kochElemente = [...ui.stufen, ...Object.values(ui.ansichten), ...ui.luecken, ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.antwort, ui.pruefen, ui.aufloesung, ui.naechste, ui.andere, ui.reset];
+    const kochElemente = [...ui.stufen, ...Object.values(ui.ansichten), ...ui.luecken, ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.antwort, ui.pruefen, ui.aufloesung, ui.naechste, ui.andere, ui.reset, ui.perWert, ui.perRef];
     for (const el of kochElemente) {
       zeige(el, false);
     }
@@ -317,6 +331,12 @@ function aktualisiereUi() {
   for (const id of Object.keys(ui.ansichten)) {
     klasse(ui.ansichten[id], "aktiv", ansicht === id);
   }
+
+  const mitUmschalter = ueben && REZEPTE[stufe] === REZEPT_FUNKTION;
+  zeige(ui.perWert, mitUmschalter);
+  zeige(ui.perRef, mitUmschalter);
+  klasse(ui.perWert, "aktiv", !UEBERGABE_REF);
+  klasse(ui.perRef, "aktiv", UEBERGABE_REF);
 
   // Lücken-Auswahl nur im Übungsmodus und in der Struktogramm-Ansicht
   ui.luecken.forEach((sel) => {
