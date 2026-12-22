@@ -2215,6 +2215,14 @@ function zeichneAuftrag() {
   }
   // Auftrag über die volle Breite: links Titel und Auftrag, rechts der Tipp
   const rz = rezept();
+  if (rz === REZEPT_FUNKTION) {
+    noStroke();
+    fill(...FARBE.grau);
+    textFont(SCHRIFT);
+    textSize(12);
+    textAlign(RIGHT, CENTER);
+    text("Übergabe an die Funktion:", p.x + p.w - 12 - 138 - 6 - 126 - 10, p.y + KOPF_H / 2 + 1);
+  }
   const bl = Math.round(b * 0.6);
   let yl = y;
   yl += absatz(rz.titel, x, yl, bl, 16, FARBE.text, true) + 6;

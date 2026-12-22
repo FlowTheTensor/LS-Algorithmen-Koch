@@ -362,14 +362,16 @@ function aktualisiereUi() {
   });
 
   // Üben: Bedienelemente im Probelauf unter der Küche, in der Prüfung an der alten Stelle
-  for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.perWert, ui.perRef]) {
+  // Umschalter call by value / reference rechts im Kopf des Auftrags
+  setzePos(ui.perWert, P_AUFTRAG.x + P_AUFTRAG.w - 12 - 138 - 6 - 126, P_AUFTRAG.y + 5, 126);
+  setzePos(ui.perRef, P_AUFTRAG.x + P_AUFTRAG.w - 12 - 138, P_AUFTRAG.y + 5, 138);
+  for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests]) {
     if (!el._grund) {
       el._grund = { x: el._pos.x, y: el._pos.y, w: el._pos.w };
     }
     const g = el._grund;
     if (ueben) {
-      const dy = el === ui.perWert || el === ui.perRef ? 256 : 268;
-      setzePos(el, g.x - 1252, g.y + dy, g.w);
+      setzePos(el, g.x - 1252, g.y + 268, g.w);
     } else {
       setzePos(el, g.x, g.y, g.w);
     }
