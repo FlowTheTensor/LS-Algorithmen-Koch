@@ -1,5 +1,5 @@
 // =============================================================================
-//  rezepte.js – die sechs Freigabestufen (Rezepte), Lücken, Testfälle, Prüfung
+//  rezepte.js – die fünf Freigabestufen (Rezepte), Lücken, Testfälle, Prüfung
 // =============================================================================
 //  Jedes Rezept hat
 //    luecken     Auswahlmöglichkeiten, die direkt im Struktogramm gewählt werden
@@ -404,107 +404,190 @@ const REZEPT_ZAEHLSCHLEIFE = {
 };
 
 // =============================================================================
-// Stufe 4 · Listen – Bestellungen abarbeiten
+// Stufe 4 · Arrays – zwei Aufgaben zum Umschalten
 // =============================================================================
-const BED_BESTELLUNG = ['b == "veggie"', 'b != "veggie"', "veggie == 0"];
-const ZAEHL_VEGGIE = [zuw("veggie", "veggie + 1"), zuw("veggie", "1")];
+//  A) Essensausgabe: int plaetze[8], 1 = belegt, 0 = frei. Der Roboter geht die
+//     Plätze ab und stellt bei jedem belegten Platz ein Tablett hin.
+//  B) Ofen-Messwerte: int tempMesswerte[6] vom Ofensensor T1 (ein Wert pro
+//     Minute). Gesucht ist der Höchstwert.
+let ARRAY_VARIANTE = 0;
 
-const REZEPT_LISTE = {
-  id: "liste",
-  name: "Listen",
+const GRENZE_PLATZ = ["7", "8", "6"];
+const BED_PLATZ = ["plaetze[i] == 1", "plaetze[i] == 0", "i == 1"];
+const ZAEHL_ESSEN = [zuw("essen", "essen + 1"), zuw("essen", "i"), zuw("essen", "1")];
+
+const START_MAX = ["tempMesswerte[0]", "tempMesswerte[6]", "300"];
+const BED_MAX = ["tempMesswerte[i] > hoechstwert", "tempMesswerte[i] < hoechstwert", "i > hoechstwert"];
+const NEU_MAX = [zuw("hoechstwert", "tempMesswerte[i]"), zuw("hoechstwert", "i"), zuw("hoechstwert", "hoechstwert + 1")];
+
+const TF_PLAETZE = [
+  [1, 0, 1, 1, 0, 0, 1, 1],
+  [0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 1],
+].map((plaetze) => {
+  const belegt = plaetze.filter((p) => p === 1).length;
+  return {
+    name: `${belegt} von 8 Plätzen belegt`,
+    eingabe: { plaetze },
+    erwartet: (z) => {
+      const soll = plaetze.map((p, i) => (p === 1 ? i : -1)).filter((i) => i >= 0);
+      const ist = z.k.tabletts.slice().sort((x, y) => x - y);
+      const ohne = soll.find((i) => !ist.includes(i));
+      if (ohne !== undefined) {
+        return { ok: false, text: `Platz ${ohne} ist belegt, hat aber kein Tablett bekommen.` };
+      }
+      const zuviel = ist.find((i) => !soll.includes(i));
+      if (zuviel !== undefined) {
+        return { ok: false, text: `Platz ${zuviel} ist frei, hat aber ein Tablett bekommen.` };
+      }
+      if (z.vars.essen !== belegt) {
+        return { ok: false, text: `Die Tabletts stimmen, aber essen zeigt ${z.vars.essen} statt ${belegt}.` };
+      }
+      return { ok: true, text: `${belegt} Essen an die richtigen Plätze ausgegeben.` };
+    },
+  };
+});
+
+const TF_MESSWERTE = [
+  [180, 195, 210, 205, 230, 225],
+  [240, 220, 210, 200, 190, 185],
+  [150, 160, 170, 180, 190, 260],
+].map((tempMesswerte) => {
+  const max = Math.max(...tempMesswerte);
+  const pos = tempMesswerte.indexOf(max);
+  return {
+    name: `Höchstwert ${pos === 0 ? "am Anfang" : pos === 5 ? "am Ende" : "in der Mitte"}`,
+    eingabe: { tempMesswerte },
+    erwartet: (z) =>
+      z.vars.hoechstwert === max
+        ? { ok: true, text: `Höchstwert ${max} °C gefunden (Minute ${pos}).` }
+        : { ok: false, text: `hoechstwert ist ${z.vars.hoechstwert}, der höchste Messwert ist aber ${max} °C.` },
+  };
+});
+
+const REZEPT_ARRAY = {
+  id: "array",
+  name: "Arrays",
   rang: "Koch",
-  titel: "Bestellungen vom Kassensystem",
-  untertitel: "Stufe 4 · Schleife über eine Liste (Array) mit Verzweigung",
-  auftrag:
-    "Das Kassensystem schickt eine Liste von Bestellungen, z. B. [\"veggie\", \"rind\", \"veggie\"]. Für jede Bestellung soll der richtige Burger gebraten und mitgezählt werden – egal, wie lang die Liste ist.",
-  tipp: "Eine Liste kann 2, 3 oder 5 Einträge haben. Eine Schleife mit festen Grenzen passt nur zu einer Länge.",
-  luecken: [
-    { id: "schleife", label: "Schleife", optionen: ["für jede Zeichenkette b in bestellungen", "Von Ganzzahl k = 0 bis 2, SW = +1"] },
-    { id: "bed", label: "Bedingung", optionen: BED_BESTELLUNG.map(schoen) },
-    { id: "zaehl", label: "Zählen", optionen: ZAEHL_VEGGIE.map((k) => knotenText(k)) },
-  ],
+  variantenTitel: "Aufgabe:",
+  varianten: ["Essensausgabe", "Ofen-Messwerte"],
+  get variante() {
+    return ARRAY_VARIANTE;
+  },
+  set variante(v) {
+    ARRAY_VARIANTE = v;
+  },
+  get titel() {
+    return ARRAY_VARIANTE ? "Ofen-Messwerte auswerten" : "Essensausgabe";
+  },
+  get untertitel() {
+    return "Stufe 4 · Arrays: Zählschleife über die Indizes 0 bis n − 1 mit Verzweigung";
+  },
+  get auftrag() {
+    return ARRAY_VARIANTE
+      ? "Der Ofensensor T1 hat sechs Minuten lang die Temperatur gemessen und die Werte im Array tempMesswerte[6] abgelegt (Index 0 = Minute 0). Der Roboter soll den höchsten Messwert finden und melden."
+      : "An der Essensausgabe gibt es 8 Plätze. Die Platzsensoren melden im Array plaetze[8], wo jemand sitzt: 1 = belegt, 0 = frei. Der Roboter geht alle Plätze ab, stellt bei jedem belegten Platz ein Tablett hin und zählt die ausgegebenen Essen.";
+  },
+  get tipp() {
+    return ARRAY_VARIANTE
+      ? "Merke dir den bisher höchsten Wert. Womit fängst du an, bevor du den ersten Wert verglichen hast? Ein Array mit 6 Elementen hat die Indizes 0 bis 5."
+      : "Ein Array mit 8 Elementen hat die Indizes 0 bis 7 – plaetze[8] gibt es nicht! plaetze[i] ist der Wert am Platz mit dem Index i.";
+  },
+  get luecken() {
+    return ARRAY_VARIANTE
+      ? [
+          { id: "start", label: "Startwert", optionen: START_MAX.map((v) => `Ganzzahl hoechstwert ← ${v}`) },
+          { id: "bed", label: "Bedingung", optionen: BED_MAX.map(schoen) },
+          { id: "neu", label: "Merken", optionen: NEU_MAX.map((k) => knotenText(k)) },
+        ]
+      : [
+          { id: "grenze", label: "Schleife", optionen: GRENZE_PLATZ.map((g) => `Von Ganzzahl i = 0 bis ${g}, SW = +1`) },
+          { id: "bed", label: "Bedingung", optionen: BED_PLATZ.map(schoen) },
+          { id: "zaehl", label: "Zählen", optionen: ZAEHL_ESSEN.map((k) => knotenText(k)) },
+        ];
+  },
   bau(w) {
-    const verzweigung = wenn(
-      w.bed >= 0 ? BED_BESTELLUNG[w.bed] : null,
+    return ARRAY_VARIANTE ? this.bauMesswerte(w) : this.bauPlaetze(w);
+  },
+  bauPlaetze(w) {
+    const verz = wenn(
+      w.bed >= 0 ? BED_PLATZ[w.bed] : null,
       [
-        aktion("Gemüse-Burger braten", "brateVeggie();", '"Brate_Veggie"();', "herd", (z) => {
-          z.k.teller.push("veggie");
+        aktion("Tablett an Platz i stellen", "tablettStellen(i);", '"Tablett_stellen"(Platz := #i);', "platz", (z) => {
+          const i = lv(z, "i");
+          if (z.k.tabletts.includes(i)) {
+            throw new KochFehler(`An Platz ${i} steht schon ein Tablett.`);
+          }
+          z.k.tabletts.push(i);
         }),
-        w.zaehl >= 0 ? L("zaehl", Object.assign({}, ZAEHL_VEGGIE[w.zaehl])) : leer("zaehl"),
+        w.zaehl >= 0 ? L("zaehl", Object.assign({}, ZAEHL_ESSEN[w.zaehl])) : leer("zaehl"),
       ],
-      [
-        aktion("Rindfleisch-Burger braten", "brateRind();", '"Brate_Rind"();', "herd", (z) => {
-          z.k.teller.push("rind");
-        }),
-        zuw("rind", "rind + 1"),
-      ]
+      []
     );
-    verzweigung.luecke = "bed";
-    let schleife;
-    if (w.schleife === 1) {
-      schleife = fuer("k", "0", "2", [zuw("b", "bestellungen[k]", true, "string"), verzweigung]);
-    } else if (w.schleife === 0) {
-      schleife = jede("b", "bestellungen", [verzweigung]);
-    } else {
-      schleife = jede("b", "???", [verzweigung]);
-      schleife.offen = true;
-    }
-    schleife.luecke = "schleife";
+    verz.luecke = "bed";
+    verz.station = "platz";
+    const schleife = fuer("i", "0", w.grenze >= 0 ? GRENZE_PLATZ[w.grenze] : null, [verz]);
+    schleife.luecke = "grenze";
+    schleife.station = "platz";
     return {
       haupt: [
-        ein("bestellungen", "Kassensystem", (z, liste) => {
-          z.k.tafel = { titel: "Bons", zeilen: liste.map((b, i) => `${i + 1}. ${b}`) };
-        }, "vector<string>"),
-        zuw("veggie", 0, true),
-        zuw("rind", 0, true),
+        ein("plaetze", "Platzsensoren", null, "int[8]"),
+        zuw("essen", 0, true),
         schleife,
-        aus("veggie, rind"),
+        aus("essen"),
       ],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { pfanneAufHerd: true, pfanne: "leer", herd: true }),
-  spalten: [varSpalte("b"), varSpalte("veggie"), varSpalte("rind"), { name: "Burger", lies: (z) => z.k.teller.length }],
-  testfaelle: [
-    ["veggie", "rind", "veggie"],
-    ["rind", "rind", "veggie", "veggie", "veggie"],
-    ["veggie", "rind"],
-  ].map((liste) => ({
-    name: `${liste.length} Bons`,
-    eingabe: { bestellungen: liste },
-    erwartet: (z) => {
-      const v = liste.filter((b) => b === "veggie").length;
-      const r = liste.length - v;
-      const gebratenV = z.k.teller.filter((b) => b === "veggie").length;
-      const gebratenR = z.k.teller.length - gebratenV;
-      if (gebratenV !== v || gebratenR !== r) {
-        return { ok: false, text: `Gebraten: ${gebratenV} Veggie / ${gebratenR} Rind, bestellt: ${v} / ${r}.` };
-      }
-      if (z.vars.veggie !== v || z.vars.rind !== r) {
-        return { ok: false, text: `Burger stimmen, aber die Zähler zeigen ${z.vars.veggie} / ${z.vars.rind}.` };
-      }
-      return { ok: true, text: `${v} Veggie, ${r} Rind – alles richtig.` };
-    },
-  })),
+  bauMesswerte(w) {
+    const start = w.start >= 0 ? L("start", zuw("hoechstwert", START_MAX[w.start], true)) : leer("start");
+    const verz = wenn(w.bed >= 0 ? BED_MAX[w.bed] : null, [w.neu >= 0 ? L("neu", Object.assign({}, NEU_MAX[w.neu])) : leer("neu")], []);
+    verz.luecke = "bed";
+    verz.station = "log";
+    const schleife = fuer("i", "1", "5", [verz]);
+    schleife.station = "log";
+    return {
+      haupt: [
+        ein("tempMesswerte", "Ofensensor T1", (z, liste) => {
+          z.k.ofen.temp = liste[liste.length - 1];
+        }, "int[6]"),
+        Object.assign(start, { station: "log" }),
+        schleife,
+        aus("hoechstwert"),
+      ],
+    };
+  },
+  kueche: () =>
+    ARRAY_VARIANTE
+      ? Object.assign(kuecheLeer(), { messlog: true, ofen: { temp: null, pizza: false } })
+      : Object.assign(kuecheLeer(), { plaetzeModus: true, tabletts: [] }),
+  get spalten() {
+    return ARRAY_VARIANTE
+      ? [varSpalte("i"), varSpalte("hoechstwert")]
+      : [varSpalte("i"), varSpalte("essen"), { name: "Tabletts", lies: (z) => z.k.tabletts.length }];
+  },
+  get testfaelle() {
+    return ARRAY_VARIANTE ? TF_MESSWERTE : TF_PLAETZE;
+  },
   pruefung() {
-    const n = zufall(3, 5);
-    const mengen = [];
+    const n = zufall(4, 6);
+    const werteListe = [];
     for (let i = 0; i < n; i++) {
-      mengen.push(zufall(1, 9));
+      werteListe.push(zufall(1, 9));
     }
     const g = zufall(3, 6);
     const haupt = [
-      ein("mengen", "Kassensystem", null, "vector<int>"),
+      ein("messwerte", "Sensor", null, `int[${n}]`),
       zuw("summe", 0, true),
       zuw("gross", 0, true),
-      jede("m", "mengen", [zuw("summe", "summe + m"), wenn(`m > ${g}`, [zuw("gross", "gross + 1")], [])], "int"),
+      fuer("i", "0", String(n - 1), [zuw("summe", "summe + messwerte[i]"), wenn(`messwerte[i] > ${g}`, [zuw("gross", "gross + 1")], [])]),
     ];
     const frageVar = waehle(["summe", "gross"]);
     return {
       prog: { haupt },
-      eingabe: { mengen },
+      eingabe: { messwerte: werteListe },
       frageVar,
-      frage: `Das Kassensystem schickt mengen = [${mengen.join(", ")}]. Welchen Wert hat „${frageVar}“ am Ende?`,
-      spalten: [varSpalte("m"), varSpalte("summe"), varSpalte("gross")],
+      frage: `Der Sensor liefert messwerte = {${werteListe.join(", ")}}. Welchen Wert hat „${frageVar}“ am Ende?`,
+      spalten: [varSpalte("i"), varSpalte("summe"), varSpalte("gross")],
     };
   },
 };
@@ -562,6 +645,14 @@ const REZEPT_FUNKTION = {
   name: "Funktionen",
   rang: "Küchenchef",
   titel: "Großer und kleiner Roboter",
+  variantenTitel: "Übergabe an die Funktion:",
+  varianten: ["call by value", "call by reference"],
+  get variante() {
+    return UEBERGABE_REF ? 1 : 0;
+  },
+  set variante(v) {
+    UEBERGABE_REF = v === 1;
+  },
   get untertitel() {
     return UEBERGABE_REF
       ? "Stufe 5 · Funktionen: Referenzübergabe (call by reference), Verzweigung in der Funktion"
@@ -705,7 +796,7 @@ const REZEPT_FUNKTION = {
   },
 };
 
-const REZEPTE = [REZEPT_SEQUENZ, REZEPT_VERZWEIGUNG, REZEPT_ZAEHLSCHLEIFE, REZEPT_LISTE, REZEPT_FUNKTION];
+const REZEPTE = [REZEPT_SEQUENZ, REZEPT_VERZWEIGUNG, REZEPT_ZAEHLSCHLEIFE, REZEPT_ARRAY, REZEPT_FUNKTION];
 
 // Prüfungsaufgabe erzeugen und die richtige Antwort ausrechnen
 function neuePruefung(stufe) {

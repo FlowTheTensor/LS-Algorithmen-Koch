@@ -842,10 +842,18 @@ function zeichneStatus() {
 // =============================================================================
 // Küche
 // =============================================================================
-const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120, helfer: 196, helferRef: 150, zettel: 360 };
+const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120, helfer: 196, helferRef: 150, zettel: 360, log: 196 };
 
 function stationX(s) {
+  if (s === "platz") {
+    // Essensausgabe: der Roboter steht vor dem Platz mit dem aktuellen Index i
+    const i = lauf && lauf.z ? lauf.z.vars.i : undefined;
+    return P_KUECHE.x + (typeof i === "number" && i >= 0 && i < 8 ? platzX(i) : STATIONEN.start);
+  }
   return P_KUECHE.x + (STATIONEN[s] || STATIONEN.start);
+}
+function platzX(i) {
+  return 54 + i * 73;
 }
 
 function zeichneKueche() {
@@ -873,12 +881,25 @@ function zeichneKueche() {
     line(xx, boden - 94, xx, boden - 4);
   }
 
-  zeichneRegal(x0 + 34, boden - 232);
-  if (!k.helfer) {
+  const sonder = k.plaetzeModus || k.messlog;
+  if (!sonder) {
+    zeichneRegal(x0 + 34, boden - 232);
+  }
+  if (!k.helfer && !sonder) {
     zeichneHerd(x0 + 176, boden - 110, k, z);
   }
-  zeichneOfen(x0 + 330, boden - 236, k);
-  zeichneTeller(x0 + 476, boden - 110, k);
+  if (!k.plaetzeModus) {
+    zeichneOfen(x0 + 330, boden - 236, k);
+  }
+  if (!sonder) {
+    zeichneTeller(x0 + 476, boden - 110, k);
+  }
+  if (k.plaetzeModus) {
+    zeichnePlaetze(x0, boden, z, k);
+  }
+  if (k.messlog) {
+    zeichneMesslog(x0 + 30, boden - 262, z);
+  }
   if (k.helfer) {
     // Referenz: der kleine Roboter geht zum gemeinsamen Zettel, solange die Funktion läuft
     const amZettel = k.helfer.ref && z && z.rahmen.length && !(lauf && lauf.letzter && lauf.letzter.aufruf);
@@ -1095,6 +1116,117 @@ function zeichneTeller(x, yPlatte, k) {
       zeichneBurger(bx, y - 4, item === "veggie");
       bx += 26;
     }
+  }
+}
+
+// Essensausgabe (Stufe 4): 8 Plätze an der Theke, 1 = belegt (Gast), 0 = frei
+function zeichnePlaetze(x0, boden, z, k) {
+  const plaetze = z && Array.isArray(z.vars.plaetze) ? z.vars.plaetze : null;
+  const iAkt = z && typeof z.vars.i === "number" ? z.vars.i : -1;
+  for (let i = 0; i < 8; i++) {
+    const cx = x0 + platzX(i);
+    const belegt = plaetze && plaetze[i] === 1;
+    noStroke();
+    if (belegt) {
+      // Gast hinter der Theke
+      fill(...hell(FARBE.blau, 0.35));
+      arc(cx, boden - 110, 44, 46, PI, TWO_PI);
+      fill(236, 200, 168);
+      circle(cx, boden - 146, 26);
+    } else {
+      // freier Stuhl
+      stroke(...FARBE.linie);
+      strokeWeight(2);
+      noFill();
+      rect(cx - 14, boden - 150, 28, 30, 4);
+      noStroke();
+    }
+    // Tablett mit Teller
+    if (k.tabletts.includes(i)) {
+      fill(...FARBE.senf);
+      rect(cx - 24, boden - 118, 48, 8, 2);
+      fill(...FARBE.flaeche);
+      ellipse(cx, boden - 120, 30, 8);
+      fill(...FARBE.akzent);
+      ellipse(cx, boden - 122, 14, 4);
+    }
+    // Index und Wert auf der Thekenfront
+    const aktiv = i === iAkt && !(lauf && lauf.fertig);
+    fill(...(aktiv ? FARBE.akzent : FARBE.flaeche));
+    stroke(...(aktiv ? FARBE.akzent : FARBE.linie));
+    strokeWeight(1);
+    rect(cx - 26, boden - 212, 52, 38, 4);
+    noStroke();
+    fill(...(aktiv ? [255, 255, 255] : FARBE.grau));
+    textFont(MONO);
+    textSize(11);
+    textAlign(CENTER, TOP);
+    text(`[${i}]`, cx, boden - 209);
+    textSize(15);
+    textStyle(BOLD);
+    fill(...(aktiv ? [255, 255, 255] : FARBE.text));
+    text(plaetze ? String(plaetze[i]) : "?", cx, boden - 194);
+    textStyle(NORMAL);
+  }
+  noStroke();
+  fill(...FARBE.grau);
+  textFont(SCHRIFT);
+  textSize(11);
+  textAlign(LEFT, TOP);
+  text("plaetze[8] → Laborserver (Platzsensoren: 1 = belegt, 0 = frei)", x0 + 24, boden - 232);
+}
+
+// Ofen-Messwerte (Stufe 4): Anzeige der 6 Werte als Balken, Index i und hoechstwert
+function zeichneMesslog(x, y, z) {
+  const werteL = z && Array.isArray(z.vars.tempMesswerte) ? z.vars.tempMesswerte : null;
+  const w = 280;
+  const h = 142;
+  noStroke();
+  fill(30, 30, 34);
+  rect(x, y, w, h, 6);
+  fill(150, 220, 170);
+  textFont(SCHRIFT);
+  textSize(10);
+  textAlign(LEFT, TOP);
+  text("T1 Ofen · tempMesswerte in °C → Laborserver", x + 8, y + 6);
+  const iAkt = z && typeof z.vars.i === "number" ? z.vars.i : -1;
+  const hw = z && typeof z.vars.hoechstwert === "number" ? z.vars.hoechstwert : null;
+  const basis = y + h - 22;
+  const skala = (t) => map(Math.max(100, Math.min(320, t)), 100, 320, 0, h - 52);
+  for (let i = 0; i < 6; i++) {
+    const bx = x + 16 + i * 44;
+    const aktiv = i === iAkt && !(lauf && lauf.fertig);
+    if (werteL) {
+      const bh = skala(werteL[i]);
+      fill(...(aktiv ? [255, 200, 70] : [90, 170, 120]));
+      rect(bx, basis - bh, 30, bh, 2);
+      fill(220);
+      textFont(MONO);
+      textSize(10);
+      textAlign(CENTER, BOTTOM);
+      text(String(werteL[i]), bx + 15, basis - bh - 2);
+    }
+    fill(...(aktiv ? [255, 200, 70] : [170, 170, 170]));
+    textFont(MONO);
+    textSize(10);
+    textAlign(CENTER, TOP);
+    text(`[${i}]`, bx + 15, basis + 4);
+  }
+  if (hw !== null && werteL) {
+    const yy = basis - skala(hw);
+    stroke(255, 90, 90);
+    strokeWeight(1.5);
+    drawingContext.setLineDash([4, 3]);
+    line(x + 10, yy, x + w - 10, yy);
+    drawingContext.setLineDash([]);
+  }
+  if (hw !== null) {
+    noStroke();
+    fill(255, 120, 120);
+    textFont(MONO);
+    textSize(11);
+    textAlign(LEFT, TOP);
+    text(`- - hoechstwert = ${hw}`, x + w + 8, y + 6);
   }
 }
 
@@ -2228,13 +2360,13 @@ function zeichneAuftrag() {
   }
   // Auftrag über die volle Breite: links Titel und Auftrag, rechts der Tipp
   const rz = rezept();
-  if (rz === REZEPT_FUNKTION) {
+  if (rz.varianten) {
     noStroke();
     fill(...FARBE.grau);
     textFont(SCHRIFT);
     textSize(12);
     textAlign(RIGHT, CENTER);
-    text("Übergabe an die Funktion:", p.x + p.w - 12 - 138 - 6 - 126 - 10, p.y + KOPF_H / 2 + 1);
+    text(rz.variantenTitel, p.x + p.w - 12 - 2 * 144 - 4, p.y + KOPF_H / 2 + 1);
   }
   const bl = Math.round(b * 0.6);
   let yl = y;

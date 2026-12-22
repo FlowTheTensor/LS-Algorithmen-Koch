@@ -95,7 +95,8 @@ function deklarationsZeilen(zeilen, prog) {
     const ziel = bereich === "main" ? main : (funk[bereich] = funk[bereich] || {});
     if (zl.dekl && !ziel[zl.dekl]) {
       const m = zl.text.trim().match(new RegExp(`^(${DEKL_TYPEN})\\s`));
-      ziel[zl.dekl] = { zeile: i, typ: m ? m[1] : "int" };
+      const feld = zl.text.match(/\[(\d+)\];\s*$/);
+      ziel[zl.dekl] = { zeile: i, typ: (m ? m[1] : "int") + (feld ? `[${feld[1]}]` : "") };
       return;
     }
     const m = zl.text.match(new RegExp(`\\b(${DEKL_TYPEN})\\s+([A-Za-z_]\\w*)\\s*[=;:]`));
@@ -280,7 +281,7 @@ function zeichneWertKarte(x, y, k, nurMessen, maxB) {
   textStyle(BOLD);
   const nameB = textWidth(k.name) + 10;
   textStyle(NORMAL);
-  let anzahl = Array.isArray(k.wert) ? Math.min(4, k.wert.length) : 1;
+  let anzahl = Array.isArray(k.wert) ? Math.min(/\[\d+\]$/.test(k.typ) ? 8 : 4, k.wert.length) : 1;
   let werte;
   let zellenB;
   let breite;
@@ -289,7 +290,7 @@ function zeichneWertKarte(x, y, k, nurMessen, maxB) {
     if (k.ref) {
       werte.unshift(`→ ${k.ref}`);
     }
-    zellenB = werte.map((w) => textWidth(w) + 14);
+    zellenB = werte.map((w) => textWidth(w) + (Array.isArray(k.wert) ? 8 : 14));
     breite = typB + nameB + zellenB.reduce((s, w) => s + w + 3, 0) + 6;
     if (!maxB || breite <= maxB || !Array.isArray(k.wert) || anzahl <= 1) {
       break;

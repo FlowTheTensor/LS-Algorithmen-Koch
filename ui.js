@@ -175,20 +175,20 @@ function erstelleUi() {
     ui.tempo.elt.blur();
   });
   ui.alleTests = platziere(createButton("✓ Alle Testfälle prüfen"), 1294, 536, 264, "primaer");
-  // Stufe 5: Umschalter Wertübergabe / Referenzübergabe
-  ui.perWert = platziere(createButton("call by value"), 1294, 590, 126, "klein", "umschalter");
-  ui.perRef = platziere(createButton("call by reference"), 1426, 590, 138, "klein", "umschalter");
-  ui.perWert.attribute("title", "Der kleine Roboter bekommt eine Kopie der Zahl und gibt die Backzeit mit return zurück");
-  ui.perRef.attribute("title", "Beide Roboter arbeiten auf einem gemeinsamen Zettel – übergeben werden nur die Adressen");
-  const umschalten = (ref) => {
-    if (UEBERGABE_REF !== ref) {
-      UEBERGABE_REF = ref;
-      befuelltFuer = -1;
-      stufeWechseln(stufe, true);
-    }
-  };
-  ui.perWert.mousePressed(() => umschalten(false));
-  ui.perRef.mousePressed(() => umschalten(true));
+  // Umschalter zwischen zwei Varianten einer Stufe (Stufe 4: Aufgabe, Stufe 5: Übergabe)
+  ui.varianten = [0, 1].map((nr) => {
+    const knopf = platziere(createButton(""), 1294, 590, 138, "klein", "umschalter");
+    knopf.mousePressed(() => {
+      const rz = REZEPTE[stufe];
+      if (rz.varianten && rz.variante !== nr) {
+        rz.variante = nr;
+        befuelltFuer = -1;
+        stufeWechseln(stufe, true);
+      }
+      knopf.elt.blur();
+    });
+    return knopf;
+  });
   ui.alleTests.mousePressed(() => {
     alleTestfaellePruefen();
     ui.alleTests.elt.blur();
@@ -312,7 +312,7 @@ function aktualisiereUi() {
   klasse(ui.modusLabor, "aktiv", imLabor);
   aktualisiereLaborUi(imLabor);
   if (imLabor) {
-    const kochElemente = [...ui.stufen, ...Object.values(ui.ansichten), ...ui.luecken, ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.antwort, ui.pruefen, ui.aufloesung, ui.naechste, ui.andere, ui.reset, ui.perWert, ui.perRef];
+    const kochElemente = [...ui.stufen, ...Object.values(ui.ansichten), ...ui.luecken, ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.antwort, ui.pruefen, ui.aufloesung, ui.naechste, ui.andere, ui.reset, ...ui.varianten];
     for (const el of kochElemente) {
       zeige(el, false);
     }
@@ -338,11 +338,16 @@ function aktualisiereUi() {
     setzePos(k, k._grund.x + dx, k._grund.y + (P_REZEPT.y - 84), k._grund.w);
   }
 
-  const mitUmschalter = ueben && REZEPTE[stufe] === REZEPT_FUNKTION;
-  zeige(ui.perWert, mitUmschalter);
-  zeige(ui.perRef, mitUmschalter);
-  klasse(ui.perWert, "aktiv", !UEBERGABE_REF);
-  klasse(ui.perRef, "aktiv", UEBERGABE_REF);
+  const rzV = REZEPTE[stufe];
+  const mitUmschalter = ueben && !!rzV.varianten;
+  ui.varianten.forEach((knopf, nr) => {
+    zeige(knopf, mitUmschalter);
+    if (mitUmschalter) {
+      beschrifte(knopf, rzV.varianten[nr]);
+      klasse(knopf, "aktiv", rzV.variante === nr);
+      setzePos(knopf, P_AUFTRAG.x + P_AUFTRAG.w - 12 - (2 - nr) * 144 + 6, P_AUFTRAG.y + 5, 138);
+    }
+  });
 
   // Lücken-Auswahl nur im Übungsmodus und in der Struktogramm-Ansicht
   ui.luecken.forEach((sel) => {
@@ -361,9 +366,6 @@ function aktualisiereUi() {
   });
 
   // Üben: Bedienelemente im Probelauf unter der Küche, in der Prüfung an der alten Stelle
-  // Umschalter call by value / reference rechts im Kopf des Auftrags
-  setzePos(ui.perWert, P_AUFTRAG.x + P_AUFTRAG.w - 12 - 138 - 6 - 126, P_AUFTRAG.y + 5, 126);
-  setzePos(ui.perRef, P_AUFTRAG.x + P_AUFTRAG.w - 12 - 138, P_AUFTRAG.y + 5, 138);
   for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests]) {
     if (!el._grund) {
       el._grund = { x: el._pos.x, y: el._pos.y, w: el._pos.w };

@@ -72,7 +72,22 @@ function werte(ausdruck, z) {
     if (istGleitpunkt(leseTyp(z, name))) {
       gleitpunkt = true;
     }
-    return leseVariable(z, name);
+    const w = leseVariable(z, name);
+    if (Array.isArray(w) && arrayTyp(leseTyp(z, name))) {
+      // Array: Zugriff außerhalb der Grenzen ist in C++ ein schwerer Fehler
+      return new Proxy(w, {
+        get(ziel, schluessel) {
+          if (typeof schluessel === "string" && /^-?\d+$/.test(schluessel)) {
+            const i = parseInt(schluessel, 10);
+            if (i < 0 || i >= ziel.length) {
+              throw new KochFehler(`${name}[${i}] gibt es nicht – ein Array mit ${ziel.length} Elementen hat nur die Indizes 0 bis ${ziel.length - 1}.`);
+            }
+          }
+          return ziel[schluessel];
+        },
+      });
+    }
+    return w;
   });
   // Ganzzahl-Division wie in C++ (int / int): nur wenn keine Gleitpunktzahl beteiligt ist
   return typeof wert === "number" && !Number.isInteger(wert) && ausdruck.indexOf("/") >= 0 && !gleitpunkt ? Math.trunc(wert) : wert;
@@ -108,7 +123,16 @@ function typName(typ) {
     const innen = typName(liste[1]);
     return `Liste von ${TYPNAMEN_MEHRZAHL[innen] || innen}`;
   }
+  const feld = t.match(/^(\w+)\[(\d+)\]$/);
+  if (feld) {
+    return `${TYPNAMEN[feld[1]] || feld[1]}-Array[${feld[2]}]`;
+  }
   return TYPNAMEN[t] || t;
+}
+// C++-Array: „int[8]“ → { grund: "int", n: 8 }
+function arrayTyp(typ) {
+  const m = String(typ || "").match(/^(\w+)\[(\d+)\]$/);
+  return m ? { grund: m[1], n: parseInt(m[2], 10) } : null;
 }
 function istGleitpunkt(typ) {
   return typ === "double" || typ === "float";
@@ -397,7 +421,8 @@ function cppZeilen(prog) {
   const kopfDeklarationen = (liste) => {
     const d = deklarationen(liste);
     for (const v of d) {
-      zeile(`${v.typ} ${v.name};`, null, 1, { dekl: v.name });
+      const feld = arrayTyp(v.typ);
+      zeile(feld ? `${feld.grund} ${v.name}[${feld.n}];` : `${v.typ} ${v.name};`, null, 1, { dekl: v.name });
     }
     if (d.length) {
       zeile("", null, 0);
@@ -417,7 +442,9 @@ function cppZeilen(prog) {
         zeile(`${k.ziel} = ${k.ausdruck};`, k, t);
         break;
       case "ein":
-        if (k.typ && /^vector/.test(k.typ)) {
+        if (arrayTyp(k.typ)) {
+          zeile(`einlesen(${k.ziel});   // ${k.quelle}`, k, t);
+        } else if (k.typ && /^vector/.test(k.typ)) {
           zeile(`einlesen(${k.ziel});   // ${k.quelle} füllt die Liste`, k, t);
         } else {
           zeile(`cin >> ${k.ziel};   // ${k.quelle}`, k, t);
@@ -511,7 +538,11 @@ function sclZeilen(prog) {
         zeile(`#${k.ziel} := ${sclAusdruck(k.ausdruck)};`, k, t);
         break;
       case "ein":
-        zeile(`#${k.ziel} := "${k.quelle.replace(/\s/g, "_")}";`, k, t);
+        if (arrayTyp(k.typ)) {
+          zeile(`// #${k.ziel} : Array[0..${arrayTyp(k.typ).n - 1}] of Int – gefüllt von ${k.quelle}`, k, t);
+        } else {
+          zeile(`#${k.ziel} := "${k.quelle.replace(/\s/g, "_")}";`, k, t);
+        }
         break;
       case "aus":
         zeile(`"HMI".Anzeige := ${sclAusdruck(k.ausdruck.split(",")[0].trim())};`, k, t);
@@ -811,5 +842,5 @@ function alleKnoten(liste, aus) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { deklarationen, coutText, KochFehler, werte, schoen, typName, funktionKopf, sclAusdruck, knotenText, cppZeilen, sclZeilen, neuerZustand, fuehreAus, fuehreKomplett, wertText, leseVariable, alleKnoten };
+  module.exports = { arrayTyp, deklarationen, coutText, KochFehler, werte, schoen, typName, funktionKopf, sclAusdruck, knotenText, cppZeilen, sclZeilen, neuerZustand, fuehreAus, fuehreKomplett, wertText, leseVariable, alleKnoten };
 }
