@@ -133,7 +133,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
 | 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 5 | Funktionen | Burger-Station als Funktion | Küchenchef | eine Funktion mit Parameter, Rückgabewert und lokaler Variable – genau ein Aufruf |
+| 5 | Funktionen | Burger-Station als Funktion | Küchenchef | eine Funktion baut den Burger Schicht für Schicht; der Parameter `kaese` entscheidet in der Verzweigung, ob Käse daraufkommt; nebenbei Rückgabe des Preises – genau ein Aufruf |
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
@@ -147,7 +147,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 5 | Bedingung, Rückgabe, Aufruf | `wenn mitKaese` in der Funktion: die Variable gehört zum Hauptprogramm; `Rückgabe 6` vergisst den Käse; Aufruf ohne `betrag ←` verliert den Rückgabewert; `burgerBauen(kaese)` im Hauptprogramm kennt `kaese` nicht |
+| 5 | Bedingung, ja-Zweig, Aufruf | `wenn mitKaese` in der Funktion: die Variable gehört zum Hauptprogramm; „Patty auflegen“ im ja-Zweig ergibt einen doppelten Patty statt Käse; „Brötchen oben“ im ja-Zweig schließt den Burger zu früh; Aufruf ohne `betrag ←` verliert den Rückgabewert; `burgerBauen(kaese)` im Hauptprogramm kennt `kaese` nicht |
 
 ## Funktionsprüfung mit Testfällen
 

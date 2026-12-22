@@ -507,45 +507,72 @@ const REZEPT_LISTE = {
 };
 
 // =============================================================================
-// Stufe 5 · Funktionen – ein Burger mit Parameter und Rückgabewert
+// Stufe 5 · Funktionen – die Funktion baut einen Burger Schicht für Schicht
 // =============================================================================
 //  Bewusst einfach: Das Hauptprogramm ruft die Funktion genau einmal auf.
-//  Zu sehen sind Parameter (kaese), lokale Variable (preis) und Rückgabewert.
+//  In der Funktion sieht man an der Verzweigung, ob Käse aufgelegt wird.
+//  Nebenbei zählt sie den Preis mit und gibt ihn zurück.
 const BED_KAESE = ["kaese", "mitKaese"];
 const RUF_OPT = [
   { ziel: "betrag", args: ["mitKaese"] },
   { ziel: null, args: ["mitKaese"] },
   { ziel: "betrag", args: ["kaese"] },
 ];
-const RUECK_OPT = [rueckgabe("preis"), rueckgabe("6")];
+
+// Burger-Schichten: unten → Patty → (Käse) → oben
+function burgerSchicht(z, schicht) {
+  const b = z.k.burger;
+  if (schicht === "unten") {
+    if (b.length) {
+      throw new KochFehler("Auf dem Teller liegt schon ein Burger.");
+    }
+  } else if (!b.length) {
+    throw new KochFehler("Zuerst muss die untere Brötchenhälfte auf den Teller.");
+  } else if (b[b.length - 1] === "oben") {
+    throw new KochFehler("Der Burger ist schon zu – oben liegt bereits die Brötchenhälfte.");
+  }
+  if (schicht === "kaese" && !b.includes("patty")) {
+    throw new KochFehler("Käse direkt aufs Brötchen? Erst kommt der Patty.");
+  }
+  b.push(schicht);
+}
+
+function aktionenBurger() {
+  return [
+    aktion("Käse auflegen", "kaeseAuflegen();", '"Kaese_auflegen"();', "teller", (z) => burgerSchicht(z, "kaese")),
+    aktion("Patty auflegen", "pattyAuflegen();", '"Patty_auflegen"();', "teller", (z) => burgerSchicht(z, "patty")),
+    aktion("Brötchen oben auflegen", "broetchenOben();", '"Broetchen_oben"();', "teller", (z) => burgerSchicht(z, "oben")),
+  ];
+}
 
 const REZEPT_FUNKTION = {
   id: "funktion",
   name: "Funktionen",
   rang: "Küchenchef",
   titel: "Burger-Station als Funktion",
-  untertitel: "Stufe 5 · Funktionen: Parameter, Rückgabewert, lokale Variablen",
+  untertitel: "Stufe 5 · Funktionen: Parameter, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
-    "Die Funktion burgerBauen(kaese) belegt einen Burger und gibt seinen Preis zurück: 6 €, mit Käse 7 €. Das Hauptprogramm liest die Bestellung ein, ruft die Funktion genau einmal auf und gibt den Preis aus.",
-  tipp: "kaese ist der Parameter der Funktion, mitKaese die Variable im Hauptprogramm: Beim Aufruf wird der Wert kopiert. preis gibt es nur, solange die Funktion läuft – schau in der Variablentabelle zu!",
+    "Die Funktion burgerBauen(kaese) baut einen Burger Schicht für Schicht. Ob Käse daraufkommt, entscheidet der Parameter kaese. Nebenbei zählt sie den Preis mit (6 €, mit Käse 7 €) und gibt ihn zurück. Das Hauptprogramm ruft die Funktion genau einmal auf.",
+  tipp: "kaese ist der Parameter der Funktion, mitKaese die Variable im Hauptprogramm: Beim Aufruf wird der Wert von mitKaese nach kaese kopiert. Probiere beide Testfälle und schau auf den Teller!",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
-    { id: "rueck", label: "Rückgabe", optionen: RUECK_OPT.map((k) => knotenText(k)) },
+    { id: "ja", label: "ja-Zweig", optionen: aktionenBurger().map((a) => a.txt) },
     { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "burgerBauen", args: r.args, ziel: r.ziel }, PFEIL)) },
   ],
   bau(w) {
-    const pruefe = wenn(w.bed >= 0 ? BED_KAESE[w.bed] : null, [zuw("preis", "preis + 1")], []);
+    const pruefe = wenn(
+      w.bed >= 0 ? BED_KAESE[w.bed] : null,
+      [w.ja >= 0 ? L("ja", aktionenBurger()[w.ja]) : leer("ja"), zuw("preis", "preis + 1")],
+      []
+    );
     pruefe.luecke = "bed";
     const rumpf = [
       zuw("preis", 6, true),
+      aktion("Brötchen unten auflegen", "broetchenUnten();", '"Broetchen_unten"();', "teller", (z) => burgerSchicht(z, "unten")),
+      aktion("Patty auflegen", "pattyAuflegen();", '"Patty_auflegen"();', "teller", (z) => burgerSchicht(z, "patty")),
       pruefe,
-      aktion("Burger belegen", "burgerBelegen();", '"Burger_belegen"();', "teller", (z) => {
-        z.k.teller.push("rind");
-        if (lv(z, "kaese")) {
-          z.k.kaese = (z.k.kaese || 0) + 1;
-        }
-      }),
-      w.rueck >= 0 ? L("rueck", Object.assign({}, RUECK_OPT[w.rueck])) : leer("rueck"),
+      aktion("Brötchen oben auflegen", "broetchenOben();", '"Broetchen_oben"();', "teller", (z) => burgerSchicht(z, "oben")),
+      rueckgabe("preis"),
     ];
     let ruf;
     if (w.ruf >= 0) {
@@ -560,20 +587,34 @@ const REZEPT_FUNKTION = {
       haupt: [ein("mitKaese", "Bestellung", null, "bool"), ruf, aus("betrag")],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { kaese: 0 }),
-  spalten: [varSpalte("mitKaese"), varSpalte("betrag"), varSpalte("kaese", true), varSpalte("preis", true)],
+  kueche: () => Object.assign(kuecheLeer(), { burger: [] }),
+  spalten: [
+    varSpalte("mitKaese"),
+    varSpalte("betrag"),
+    varSpalte("kaese", true),
+    varSpalte("preis", true),
+    { name: "Burger", lies: (z) => (z.k.burger.length ? z.k.burger.map((s) => ({ unten: "Brot", patty: "Patty", kaese: "Käse", oben: "Brot" })[s]).join("·") : "–") },
+  ],
   testfaelle: [true, false].map((k) => ({
     name: k ? "Gast will Käse" : "Gast ohne Käse",
     eingabe: { mitKaese: k },
     erwartet: (z) => {
-      const soll = k ? 7 : 6;
-      if (z.k.teller.length !== 1) {
-        return { ok: false, text: `Es wurden ${z.k.teller.length} statt 1 Burger gebaut.` };
+      const soll = k ? ["unten", "patty", "kaese", "oben"] : ["unten", "patty", "oben"];
+      const ist = z.k.burger;
+      if (ist.join() !== soll.join()) {
+        const n = ist.filter((s) => s === "patty").length;
+        if (n > 1) {
+          return { ok: false, text: `Doppelter Patty${k ? " statt Käse" : ""} – im ja-Zweig liegt die falsche Aktion.` };
+        }
+        if (k && !ist.includes("kaese")) {
+          return { ok: false, text: "Der Gast wollte Käse, aber auf dem Burger ist keiner." };
+        }
+        return { ok: false, text: "Der Burger ist nicht richtig geschichtet." };
       }
-      if (z.vars.betrag !== soll) {
-        return { ok: false, text: `Ausgegeben werden ${z.vars.betrag} €, richtig wären ${soll} €.` };
+      if (z.vars.betrag !== (k ? 7 : 6)) {
+        return { ok: false, text: `Der Burger stimmt, aber ausgegeben werden ${z.vars.betrag} € statt ${k ? 7 : 6} €.` };
       }
-      return { ok: true, text: `1 Burger ${k ? "mit" : "ohne"} Käse, ${soll} €.` };
+      return { ok: true, text: `Burger ${k ? "mit" : "ohne"} Käse, ${k ? 7 : 6} €.` };
     },
   })),
   // Prüfungsaufgaben: ebenfalls genau ein Funktionsaufruf

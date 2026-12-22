@@ -1021,6 +1021,10 @@ function zeichneTeller(x, yPlatte, k) {
     textAlign(CENTER, BOTTOM);
     text(`${k.stapel}×`, x + 60, y - Math.min(k.stapel, 12) * 6 - 8);
   }
+  // großer Burger der Burger-Station (Stufe Funktionen), Schicht für Schicht
+  if (k.burger && k.burger.length) {
+    zeichneBurgerSchichten(x + 60, y - 2, k.burger);
+  }
   // Spiegelei / Burger
   let bx = x + 16;
   for (const item of k.teller) {
@@ -1032,6 +1036,37 @@ function zeichneTeller(x, yPlatte, k) {
     } else {
       zeichneBurger(bx, y - 4, item === "veggie");
       bx += 26;
+    }
+  }
+}
+
+// Burger aus Schichten von unten nach oben; cx = Mitte, y = Unterkante
+function zeichneBurgerSchichten(cx, y, schichten) {
+  noStroke();
+  let yy = y;
+  for (const s of schichten) {
+    if (s === "unten") {
+      fill(214, 160, 82);
+      rect(cx - 36, yy - 12, 72, 12, 3, 3, 8, 8);
+      yy -= 12;
+    } else if (s === "patty") {
+      fill(110, 66, 40);
+      rect(cx - 38, yy - 11, 76, 11, 5);
+      yy -= 11;
+    } else if (s === "kaese") {
+      fill(246, 200, 60);
+      rect(cx - 38, yy - 4, 76, 4);
+      triangle(cx - 30, yy, cx - 22, yy, cx - 26, yy + 7);
+      triangle(cx + 14, yy, cx + 24, yy, cx + 19, yy + 9);
+      yy -= 4;
+    } else if (s === "oben") {
+      fill(214, 160, 82);
+      arc(cx, yy, 74, 40, PI, TWO_PI);
+      fill(250, 238, 210);
+      for (const [dx, dy] of [[-16, -9], [-4, -14], [9, -10], [20, -6], [-24, -4]]) {
+        ellipse(cx + dx, yy + dy, 4, 2);
+      }
+      yy -= 20;
     }
   }
 }
