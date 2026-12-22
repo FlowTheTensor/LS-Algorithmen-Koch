@@ -324,7 +324,6 @@ function laborFensterAktualisieren() {
   const eingabeJetzt = !!(lauf && lauf.wartet && stand && stand.art === "warte" && !labor.geaendert);
   if (ui.lFensterKonsole) {
     ui.lFensterKonsole.classList.toggle("wartet", eingabeJetzt);
-    ui.lFensterKonsole.style.transform = `translateY(${eingabeJetzt ? 0 : -ui.lEditor.elt.scrollTop}px)`;
   }
   s.eingabe.disabled = s.senden.disabled = !eingabeJetzt;
   s.eingabe.placeholder = eingabeJetzt ? "Wert für cin eingeben …" : "Warten auf cin …";
@@ -752,9 +751,6 @@ function laborKlammerMarkieren(punkt) {
 
 function laborEditorScroll() {
   const y = ui.lEditor.elt.scrollTop;
-  if (ui.lFensterKonsole) {
-    ui.lFensterKonsole.style.transform = `translateY(${ui.lFensterKonsole.classList.contains("wartet") ? 0 : -y}px)`;
-  }
   ui.lRinneInnen.elt.style.transform = `translateY(${-y}px)`;
   ui.lMarken.elt.style.transform = `translateY(${-y}px)`;
   ui.lWerteInnen.elt.style.transform = `translateY(${-y}px)`;
