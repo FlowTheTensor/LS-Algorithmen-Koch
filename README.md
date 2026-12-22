@@ -191,7 +191,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Grenzwerte:** In Stufe 2 erst mit 250 °C testen – scheinbar klappt alles. Dann 220 °C. Warum ist der Grenzwert der wichtigste Testfall?
 - **Off-by-one:** Stufe 3 mit `von 0 bis anzahl` probekochen und die Pfannkuchen zählen. Welche drei Kombinationen sind richtig?
 - **Listen:** Warum klappt `Von Ganzzahl k = 0 bis 2, SW = +1` beim ersten Testfall, aber nicht bei den anderen? Wie heißt die Schleife in C++ (`for (string b : bestellungen)`)?
-- **Geltungsbereich:** In Stufe 5 die Bedingung auf `auswahl == 2` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt der Ofen (Funktion) `auswahl` nicht, obwohl der Wert doch als `belag` ankommt?
+- **Geltungsbereich:** In Stufe 5 die Bedingung auf `auswahl == 2` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt der kleine Roboter (Funktion) `auswahl` nicht, obwohl der Wert doch als `belag` ankommt?
 - **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `backzeitBerechnen(belag)`, wann verschwindet er – und mit ihm `minuten`?
 - **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
 - **Rückgabewert:** Was passiert, wenn man `backzeitBerechnen(auswahl)` aufruft, ohne das Ergebnis in `backzeit` zu speichern? Und warum klappt `warten(10)` nur bei einer der beiden Bestellungen?
