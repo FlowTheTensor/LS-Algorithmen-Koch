@@ -116,7 +116,7 @@ function istGleitpunkt(typ) {
 function istGanzzahl(typ) {
   return typ === "int" || typ === "long" || typ === "short";
 }
-// Funktionskopf im Struktogramm / PAP: „Funktion pizzaBacken(Ganzzahl belag) : Ganzzahl“
+// Funktionskopf im Struktogramm / PAP: „Funktion backzeitBerechnen(Ganzzahl belag) : Ganzzahl“
 function funktionKopf(f, mitWort) {
   const params = f.params.map((p) => `${typName(p.typ)} ${p.name}`).join(", ");
   return `${mitWort === false ? "" : "Funktion "}${f.name}(${params}) : ${typName(f.typ)}`;
@@ -712,6 +712,10 @@ function* fuehreKnoten(k, z, prog) {
         }
       }
       z.rahmen.pop();
+      if (z.k && z.k.helfer) {
+        z.k.helfer.zettel = rueck === undefined ? null : rueck;
+        z.k.helfer.gespeichert = !!k.ziel;
+      }
       if (k.ziel) {
         const alt = k.plus ? leseVariable(z, k.ziel) : 0;
         schreibeVariable(z, k.ziel, (k.plus ? alt : 0) + (rueck === undefined ? 0 : rueck), !!k.neu, k.typ || f.typ || "int");

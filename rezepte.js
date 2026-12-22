@@ -507,11 +507,12 @@ const REZEPT_LISTE = {
 };
 
 // =============================================================================
-// Stufe 5 · Funktionen – Roboter (Hauptprogramm) und Pizzaofen (Funktion)
+// Stufe 5 · Funktionen – großer Roboter (Hauptprogramm) und kleiner Roboter (Funktion)
 // =============================================================================
-//  Der Roboter fragt den Gast, schiebt die Pizza ein und ruft den Ofen auf.
-//  Der Ofen (Funktion) entscheidet mit einer Verzweigung, ob er für extra Käse
-//  eine Minute länger backt, und gibt die Backzeit an den Roboter zurück. Der Roboter wartet genau so lange und holt die Pizza heraus.
+//  Der große Roboter hat die Pizza und den Ofen. Dem kleinen Roboter gibt er nur
+//  einen Zettel mit einer Zahl (Wertübergabe). Der kleine Roboter rechnet auf
+//  seinem Notizblock (lokale Variablen) die Backzeit aus und reicht einen
+//  Zettel mit dem Ergebnis zurück (Rückgabewert). Danach wirft er den Block weg.
 const BED_KAESE = ["belag == 2", "belag == 1", "auswahl == 2"];
 const RUF_OPT = [
   { ziel: "backzeit", args: ["auswahl"] },
@@ -527,7 +528,7 @@ function warteAktion(arg) {
       n = werte(arg, z);
     } catch (e) {
       if (arg === "minuten") {
-        throw new KochFehler("Der Roboter kennt „minuten“ nicht – die Variable gehört dem Ofen (Funktion) und ist nach return verschwunden. Zurück kommt nur der Rückgabewert, gespeichert in backzeit.");
+        throw new KochFehler("Der große Roboter kennt „minuten“ nicht – die Variable stand nur auf dem Notizblock des kleinen Roboters (Funktion) und ist nach return weggeworfen. Zurück kommt nur der Zettel mit dem Rückgabewert, gespeichert in backzeit.");
       }
       throw e;
     }
@@ -542,14 +543,14 @@ const REZEPT_FUNKTION = {
   id: "funktion",
   name: "Funktionen",
   rang: "Küchenchef",
-  titel: "Roboter und Pizzaofen",
-  untertitel: "Stufe 5 · Funktionen: Parameter, Verzweigung in der Funktion, Rückgabewert",
+  titel: "Großer und kleiner Roboter",
+  untertitel: "Stufe 5 · Funktionen: Wertübergabe, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
-    "Der Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse. Er schiebt die Pizza ein und ruft den Ofen pizzaBacken(auswahl) auf. Der Ofen (Funktion) backt normal 10 Minuten, bei extra Käse 1 Minute länger. Er gibt die Backzeit an den Roboter zurück – der wartet genau so lange und holt die Pizza heraus.",
-  tipp: "auswahl gehört dem Roboter, belag und minuten gehören dem Ofen. Beim Aufruf wird auswahl nach belag kopiert, mit return kommt minuten als Rückgabewert zurück und landet in backzeit. Schau in der Variablentabelle, wann welche Variable existiert!",
+    "Der große Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse, und schiebt die Pizza in den Ofen. Wie lange sie backen muss, rechnet der kleine Roboter aus (Funktion backzeitBerechnen): Er bekommt einen Zettel mit der Auswahl, rechnet 10 Minuten, bei extra Käse 1 Minute mehr, und reicht einen Zettel mit dem Ergebnis zurück. Der große Roboter wartet genau so lange.",
+  tipp: "Der kleine Roboter fasst die Pizza nie an – er bekommt nur eine Kopie der Zahl (auswahl → belag) und gibt eine Zahl zurück (return minuten → backzeit). Sein Notizblock mit belag und minuten wird nach return weggeworfen.",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
-    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "pizzaBacken", args: r.args, ziel: r.ziel }, PFEIL)) },
+    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "backzeitBerechnen", args: r.args, ziel: r.ziel }, PFEIL)) },
     { id: "warten", label: "Warten", optionen: WARTE_OPT.map((a) => `warten(${a})`) },
   ],
   bau(w) {
@@ -561,32 +562,31 @@ const REZEPT_FUNKTION = {
     pruefe.luecke = "bed";
     const rumpf = [
       zuw("minuten", 10, true),
-      aktion("Ofen auf 250 °C heizen", "heizen(250);", '"Heizen"(Grad := 250);', null, (z) => {
-        z.k.ofen.temp = 250;
-        z.k.heizt = true;
-      }),
       pruefe,
       rueckgabe("minuten"),
     ];
     let ruf;
     if (w.ruf >= 0) {
       const r = RUF_OPT[w.ruf];
-      ruf = aufruf("pizzaBacken", r.args, r.ziel, false, false, "int");
+      ruf = aufruf("backzeitBerechnen", r.args, r.ziel, false, false, "int");
     } else {
       ruf = leer("ruf");
     }
     ruf.luecke = "ruf";
+    ruf.station = "helfer";
     const warte = w.warten >= 0 ? L("warten", warteAktion(WARTE_OPT[w.warten])) : leer("warten");
     return {
-      funktionen: [{ name: "pizzaBacken", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
+      funktionen: [{ name: "backzeitBerechnen", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
       haupt: [
         zuw("backzeit", 0, true),
         aus('"1 = normal / 2 = mit extra Käse"'),
         ein("auswahl", "Gast", (z, t) => {
           z.k.ofen.extra = t === 2;
         }, "int"),
-        aktion("Pizza einschieben", "pizzaEinschieben();", '"Pizza_einschieben"();', "ofen", (z) => {
+        aktion("Pizza in den Ofen (250 °C)", "pizzaEinschieben();", '"Pizza_einschieben"();', "ofen", (z) => {
           z.k.ofen.pizza = true;
+          z.k.ofen.temp = 250;
+          z.k.heizt = true;
         }),
         ruf,
         warte,
@@ -601,7 +601,7 @@ const REZEPT_FUNKTION = {
       ],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, gewartet: null, extra: false } }),
+  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, gewartet: null, extra: false }, helfer: { zettel: null, gespeichert: false } }),
   spalten: [
     varSpalte("auswahl"),
     varSpalte("backzeit"),
@@ -616,12 +616,12 @@ const REZEPT_FUNKTION = {
       const soll = a === 2 ? 11 : 10;
       const o = z.k.ofen;
       if (o.gewartet === 0) {
-        return { ok: false, text: "Der Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Rückgabewert des Ofens ging verloren." };
+        return { ok: false, text: "Der große Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Zettel mit dem Rückgabewert ist auf den Boden gefallen (nicht gespeichert)." };
       }
       if (o.gewartet !== soll) {
         return {
           ok: false,
-          text: o.gewartet < soll ? `Nur ${o.gewartet} statt ${soll} Minuten gewartet – der extra Käse ist noch nicht zerlaufen.` : `${o.gewartet} statt ${soll} Minuten – die Pizza ist zu dunkel. Prüfe die Bedingung im Ofen.`,
+          text: o.gewartet < soll ? `Nur ${o.gewartet} statt ${soll} Minuten gewartet – der extra Käse ist noch nicht zerlaufen.` : `${o.gewartet} statt ${soll} Minuten – die Pizza ist zu dunkel. Prüfe die Bedingung beim kleinen Roboter.`,
         };
       }
       return { ok: true, text: `Pizza ${a === 2 ? "mit extra Käse" : "normal"}, ${soll} Minuten gebacken.` };

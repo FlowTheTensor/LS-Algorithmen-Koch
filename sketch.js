@@ -803,7 +803,7 @@ function zeichneStatus() {
 // =============================================================================
 // Küche
 // =============================================================================
-const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120 };
+const STATIONEN = { start: 330, regal: 110, herd: 330, ofen: 395, teller: 560, tafel: 120, helfer: 196 };
 
 function stationX(s) {
   return P_KUECHE.x + (STATIONEN[s] || STATIONEN.start);
@@ -836,14 +836,29 @@ function zeichneKueche() {
 
   zeichneTafel(x0 + 30, p.y + KOPF_H + 12, k, z);
   zeichneRegal(x0 + 34, boden - 232);
-  zeichneHerd(x0 + 176, boden - 110, k, z);
+  if (!k.helfer) {
+    zeichneHerd(x0 + 176, boden - 110, k, z);
+  }
   zeichneOfen(x0 + 330, boden - 236, k);
   zeichneTeller(x0 + 476, boden - 110, k);
+  if (k.helfer) {
+    zeichneHelfer(x0 + 56, boden - 2, z, false);
+  }
   push();
   translate(roboterX, boden - 2);
   scale(0.82);
   zeichneRoboter(0, 0);
   pop();
+  if (k.helfer) {
+    zeichneHelfer(x0 + 56, boden - 2, z, true);
+  }
+  if (k.helfer && k.helfer.zettel !== null && !(z && z.rahmen.length)) {
+    if (k.helfer.gespeichert) {
+      zeichneZettel(roboterX + 34, boden - 86, `${k.helfer.zettel}`, "backzeit");
+    } else {
+      zeichneZettel(x0 + 118, boden - 22, `${k.helfer.zettel}`, "verloren!");
+    }
+  }
   zeichneSprechblase(boden);
 }
 
@@ -1042,6 +1057,70 @@ function zeichneTeller(x, yPlatte, k) {
       bx += 26;
     }
   }
+}
+
+// Kleiner Roboter (Funktion) mit Notizblock für seine lokalen Variablen
+function zeichneHelfer(x, yBoden, z, nurBlock) {
+  if (!nurBlock) {
+    push();
+    translate(x, yBoden);
+    scale(0.5);
+    zeichneRoboter(0, 0);
+    pop();
+    return;
+  }
+  const r = z && z.rahmen.length ? z.rahmen[z.rahmen.length - 1] : null;
+  if (!r) {
+    return;
+  }
+  // Notizblock: existiert nur, solange die Funktion läuft
+  const namen = Object.keys(r.vars);
+  const bw = 132;
+  const bh = 26 + namen.length * 16;
+  const bx = x - 38;
+  const by = yBoden - 70 - bh;
+  stroke(...FARBE.linie);
+  strokeWeight(1);
+  fill(255, 248, 196);
+  rect(bx, by, bw, bh, 3);
+  noStroke();
+  fill(...FARBE.akzent);
+  rect(bx, by, bw, 5, 3, 3, 0, 0);
+  fill(...FARBE.text);
+  textFont(SCHRIFT);
+  textSize(10);
+  textAlign(LEFT, TOP);
+  text(`Notizblock ${r.name}()`, bx + 6, by + 9);
+  textFont(MONO);
+  textSize(12);
+  namen.forEach((n, i) => {
+    fill(...FARBE.blau);
+    text(`${n} = ${wertText(r.vars[n])}`, bx + 8, by + 26 + i * 16);
+  });
+}
+
+// kleiner Zettel mit einer Zahl (zurückgegebener Wert)
+function zeichneZettel(x, y, wert, label) {
+  push();
+  translate(x, y);
+  rotate(-0.08);
+  stroke(...FARBE.linie);
+  strokeWeight(1);
+  fill(255, 248, 196);
+  rect(-16, -12, 32, 24, 2);
+  noStroke();
+  fill(...FARBE.text);
+  textFont(MONO);
+  textSize(13);
+  textAlign(CENTER, CENTER);
+  text(wert, 0, 0);
+  pop();
+  fill(...(label === "verloren!" ? FARBE.akzent : FARBE.grau));
+  noStroke();
+  textFont(SCHRIFT);
+  textSize(10);
+  textAlign(CENTER, TOP);
+  text(label, x, y + 14);
 }
 
 // Pizza von schräg oben; extra = mit extra Käse (mehr und größere Käseflecken)

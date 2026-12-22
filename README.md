@@ -133,7 +133,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
 | 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 5 | Funktionen | Roboter und Pizzaofen | Küchenchef | Roboter = Hauptprogramm, Ofen = Funktion: der Roboter fragt `auswahl` (1 = normal, 2 = mit extra Käse) und ruft `pizzaBacken(auswahl)` auf; der Ofen entscheidet mit `belag`, ob er bei extra Käse 1 Minute länger backt, und gibt die Backzeit zurück; der Roboter wartet `backzeit` Minuten – genau ein Aufruf |
+| 5 | Funktionen | Großer und kleiner Roboter | Küchenchef | großer Roboter = Hauptprogramm (Pizza, Ofen, Warten), kleiner Roboter = Funktion `backzeitBerechnen(belag)`: er bekommt nur einen Zettel mit der Zahl `auswahl` (1 = normal, 2 = mit extra Käse), rechnet auf seinem Notizblock (lokale Variablen) 10 Minuten bzw. bei extra Käse 1 Minute mehr und reicht das Ergebnis als Zettel zurück – genau ein Aufruf, nur Werte, keine Objekte |
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
@@ -147,7 +147,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` backt die falsche Pizza länger; `auswahl == 2` im Ofen: die Variable gehört dem Roboter (Hauptprogramm); Aufruf ohne `backzeit ←` verliert den Rückgabewert, der Roboter wartet 0 Minuten; `pizzaBacken(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` gehört dem Ofen und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
+| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` gibt beiden Pizzen die falsche Zeit; `auswahl == 2` beim kleinen Roboter: die Variable gehört dem großen Roboter (Hauptprogramm); Aufruf ohne `backzeit ←`: der Zettel fällt auf den Boden, gewartet wird 0 Minuten; `backzeitBerechnen(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` stand nur auf dem Notizblock und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
 
 ## Funktionsprüfung mit Testfällen
 
@@ -192,9 +192,9 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Off-by-one:** Stufe 3 mit `von 0 bis anzahl` probekochen und die Pfannkuchen zählen. Welche drei Kombinationen sind richtig?
 - **Listen:** Warum klappt `Von Ganzzahl k = 0 bis 2, SW = +1` beim ersten Testfall, aber nicht bei den anderen? Wie heißt die Schleife in C++ (`for (string b : bestellungen)`)?
 - **Geltungsbereich:** In Stufe 5 die Bedingung auf `auswahl == 2` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt der Ofen (Funktion) `auswahl` nicht, obwohl der Wert doch als `belag` ankommt?
-- **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `pizzaBacken(belag)`, wann verschwindet er – und mit ihm `minuten`?
+- **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `backzeitBerechnen(belag)`, wann verschwindet er – und mit ihm `minuten`?
 - **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
-- **Rückgabewert:** Was passiert, wenn man `pizzaBacken(auswahl)` aufruft, ohne das Ergebnis in `backzeit` zu speichern? Und warum klappt `warten(10)` nur bei einer der beiden Bestellungen?
+- **Rückgabewert:** Was passiert, wenn man `backzeitBerechnen(auswahl)` aufruft, ohne das Ergebnis in `backzeit` zu speichern? Und warum klappt `warten(10)` nur bei einer der beiden Bestellungen?
 - **Deklaration und Definition:** In der C++-Ansicht steht der Prototyp vor `main()`, die Definition danach. Was meldet der Compiler, wenn man den Prototyp löscht?
 - **Vom Struktogramm zum Code:** Ein gelöstes Rezept in der C++-Ansicht abschreiben und in der eigenen Entwicklungsumgebung ausführen (Küchenaktionen durch `cout`-Ausgaben ersetzen).
 - **Transfer zur SPS:** Dasselbe Rezept in der SCL-Ansicht. Was ist gleich, was anders (`:=`, `#`, `END_IF`)? – Vorbereitung auf die SCL-Stunde am Schuljahresende.
@@ -234,7 +234,7 @@ wiederhole("temperatur < 100", [ ... ])     // fußgesteuerte Schleife
 fuer("i", "1", "anzahl", [ ... ])           // Zählschleife, Schrittweite +1
 fuer("i", "10", "0", [ ... ], -2)          // Zählschleife abwärts, SW = -2 (erlaubt: -3 … +3, nicht 0)
 jede("b", "bestellungen", [ ... ])          // Schleife über eine Liste
-aufruf("pizzaBacken", ["auswahl"], "backzeit", false, false, "int")  // backzeit = pizzaBacken(auswahl)
+aufruf("backzeitBerechnen", ["auswahl"], "backzeit", false, false, "int")  // backzeit = backzeitBerechnen(auswahl)
 rueckgabe("preis")
 aktion("Herd einschalten", "herdEin();", '"Herd_ein"();', "herd", (z) => { z.k.herd = true; })
 ```
