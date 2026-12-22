@@ -133,7 +133,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
 | 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 5 | Funktionen | Roboter und Pizzaofen | Küchenchef | Roboter = Hauptprogramm, Ofen = Funktion: der Roboter fragt `auswahl` (1 = normal, 2 = mit extra Käse) und ruft `pizzaBacken(auswahl)` auf; der Ofen entscheidet mit `belag`, ob er den Grill zuschaltet und 3 Minuten länger backt, und gibt die Backzeit zurück; der Roboter wartet `backzeit` Minuten – genau ein Aufruf |
+| 5 | Funktionen | Roboter und Pizzaofen | Küchenchef | Roboter = Hauptprogramm, Ofen = Funktion: der Roboter fragt `auswahl` (1 = normal, 2 = mit extra Käse) und ruft `pizzaBacken(auswahl)` auf; der Ofen entscheidet mit `belag`, ob er bei extra Käse 1 Minute länger backt, und gibt die Backzeit zurück; der Roboter wartet `backzeit` Minuten – genau ein Aufruf |
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
@@ -147,7 +147,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` schaltet den Grill beim falschen Gast zu; `auswahl == 2` im Ofen: die Variable gehört dem Roboter (Hauptprogramm); Aufruf ohne `backzeit ←` verliert den Rückgabewert, der Roboter wartet 0 Minuten; `pizzaBacken(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` gehört dem Ofen und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
+| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` backt die falsche Pizza länger; `auswahl == 2` im Ofen: die Variable gehört dem Roboter (Hauptprogramm); Aufruf ohne `backzeit ←` verliert den Rückgabewert, der Roboter wartet 0 Minuten; `pizzaBacken(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` gehört dem Ofen und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
 
 ## Funktionsprüfung mit Testfällen
 

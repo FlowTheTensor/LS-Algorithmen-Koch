@@ -511,8 +511,7 @@ const REZEPT_LISTE = {
 // =============================================================================
 //  Der Roboter fragt den Gast, schiebt die Pizza ein und ruft den Ofen auf.
 //  Der Ofen (Funktion) entscheidet mit einer Verzweigung, ob er für extra Käse
-//  den Grill zuschaltet und länger backt, und gibt die Backzeit an den Roboter
-//  zurück. Der Roboter wartet genau so lange und holt die Pizza heraus.
+//  eine Minute länger backt, und gibt die Backzeit an den Roboter zurück. Der Roboter wartet genau so lange und holt die Pizza heraus.
 const BED_KAESE = ["belag == 2", "belag == 1", "auswahl == 2"];
 const RUF_OPT = [
   { ziel: "backzeit", args: ["auswahl"] },
@@ -546,7 +545,7 @@ const REZEPT_FUNKTION = {
   titel: "Roboter und Pizzaofen",
   untertitel: "Stufe 5 · Funktionen: Parameter, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
-    "Der Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse. Er schiebt die Pizza ein und ruft den Ofen pizzaBacken(auswahl) auf. Der Ofen (Funktion) schaltet bei extra Käse den Grill zu und backt 3 Minuten länger. Er gibt die Backzeit an den Roboter zurück – der wartet genau so lange und holt die Pizza heraus.",
+    "Der Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse. Er schiebt die Pizza ein und ruft den Ofen pizzaBacken(auswahl) auf. Der Ofen (Funktion) backt normal 10 Minuten, bei extra Käse 1 Minute länger. Er gibt die Backzeit an den Roboter zurück – der wartet genau so lange und holt die Pizza heraus.",
   tipp: "auswahl gehört dem Roboter, belag und minuten gehören dem Ofen. Beim Aufruf wird auswahl nach belag kopiert, mit return kommt minuten als Rückgabewert zurück und landet in backzeit. Schau in der Variablentabelle, wann welche Variable existiert!",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
@@ -556,12 +555,7 @@ const REZEPT_FUNKTION = {
   bau(w) {
     const pruefe = wenn(
       w.bed >= 0 ? BED_KAESE[w.bed] : null,
-      [
-        aktion("Grill zuschalten", "grillAn();", '"Grill_an"();', null, (z) => {
-          z.k.ofen.grill = true;
-        }),
-        zuw("minuten", "minuten + 3"),
-      ],
+      [zuw("minuten", "minuten + 1")],
       []
     );
     pruefe.luecke = "bed";
@@ -607,33 +601,27 @@ const REZEPT_FUNKTION = {
       ],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, grill: false, gewartet: null, extra: false } }),
+  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, gewartet: null, extra: false } }),
   spalten: [
     varSpalte("auswahl"),
     varSpalte("backzeit"),
     varSpalte("belag", true),
     varSpalte("minuten", true),
-    { name: "Ofen", lies: (z) => (z.k.ofen.pizza ? (z.k.ofen.grill ? "Pizza + Grill" : "Pizza") : z.k.teller.length ? "fertig" : "–") },
+    { name: "Ofen", lies: (z) => (z.k.ofen.pizza ? "Pizza" : z.k.teller.length ? "fertig" : "–") },
   ],
   testfaelle: [1, 2].map((a) => ({
     name: a === 2 ? "Gast wählt 2 (extra Käse)" : "Gast wählt 1 (normal)",
     eingabe: { auswahl: a },
     erwartet: (z) => {
-      const soll = a === 2 ? 13 : 10;
+      const soll = a === 2 ? 11 : 10;
       const o = z.k.ofen;
-      if (a === 1 && o.grill) {
-        return { ok: false, text: "Der Gast wollte keinen extra Käse, aber der Ofen hat den Grill zugeschaltet – prüfe die Bedingung." };
-      }
-      if (a === 2 && !o.grill) {
-        return { ok: false, text: "Extra Käse bestellt, aber der Grill blieb aus – der Käse zerläuft nicht." };
-      }
       if (o.gewartet === 0) {
         return { ok: false, text: "Der Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Rückgabewert des Ofens ging verloren." };
       }
       if (o.gewartet !== soll) {
         return {
           ok: false,
-          text: o.gewartet < soll ? `Nur ${o.gewartet} statt ${soll} Minuten gewartet – der Käse ist noch nicht zerlaufen.` : `${o.gewartet} statt ${soll} Minuten – die Pizza ist verbrannt.`,
+          text: o.gewartet < soll ? `Nur ${o.gewartet} statt ${soll} Minuten gewartet – der extra Käse ist noch nicht zerlaufen.` : `${o.gewartet} statt ${soll} Minuten – die Pizza ist zu dunkel. Prüfe die Bedingung im Ofen.`,
         };
       }
       return { ok: true, text: `Pizza ${a === 2 ? "mit extra Käse" : "normal"}, ${soll} Minuten gebacken.` };

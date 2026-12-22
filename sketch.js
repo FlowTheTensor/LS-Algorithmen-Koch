@@ -968,16 +968,6 @@ function zeichneOfen(x, y, k) {
   rect(x, y, 130, 126, 6);
   fill(...(k.heizt ? [255, 140, 60] : k.ofen && k.ofen.pizza ? [255, 190, 110] : [40, 40, 44]));
   rect(x + 12, y + 50, 106, 62, 4);
-  if (k.ofen && k.ofen.grill && k.heizt) {
-    // Grill unter der Ofendecke glüht
-    stroke(255, 70, 40);
-    strokeWeight(3);
-    noFill();
-    for (let i = 0; i < 4; i++) {
-      line(x + 20 + i * 24, y + 56, x + 34 + i * 24, y + 56);
-    }
-    noStroke();
-  }
   if (k.ofen && k.ofen.pizza) {
     zeichnePizza(x + 65, y + 91, 1, k.ofen.extra);
   }
