@@ -57,7 +57,10 @@ const labor = {
 // Das Editor-Element wird beim Abdocken in das zweite Fenster verschoben.
 // So bleiben Text, Markierungen und Eingabeereignisse unmittelbar erhalten.
 let laborEditorFenster = null;
-let laborFensterSchrift = null;
+let laborSchriftAnzeige = null;
+let laborSchriftTimer = null;
+let laborRadSumme = 0;
+let laborRadZeit = 0;
 let laborEditorEltern = null;
 let laborFensterSteuerung = null;
 let laborLetzteLogik = 0;
@@ -135,7 +138,8 @@ function laborEditorAndocken() {
   const fenster = laborEditorFenster;
   if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
   laborFensterSteuerung = null;
-  laborFensterSchrift = null;
+  if (laborSchriftAnzeige) laborSchriftAnzeige.remove();
+  laborSchriftAnzeige = null;
   laborEditorFenster = null;
   if (laborEditorEltern && ui.lBox.elt.parentNode !== laborEditorEltern) {
     laborEditorEltern.appendChild(ui.lBox.elt);
@@ -188,19 +192,6 @@ function laborEditorAbdocken() {
     ziel.appendChild(el);
     return el;
   };
-  laborFensterSchrift = doc.createElement("select");
-  laborFensterSchrift.className = "ui schriftwahl";
-  laborFensterSchrift.setAttribute("aria-label", "Schriftgröße im Editor");
-  laborFensterSchrift.title = "Schriftgröße";
-  for (let p = 70; p <= 200; p += 10) {
-    const option = doc.createElement("option");
-    option.value = String(p);
-    option.textContent = "Aa " + p + " %";
-    laborFensterSchrift.appendChild(option);
-  }
-  laborFensterSchrift.value = String(Math.round(labor.schrift * 100));
-  laborFensterSchrift.addEventListener("change", () => laborSchrift(Number(laborFensterSchrift.value) / 100));
-  leiste.appendChild(laborFensterSchrift);
   knopf("▶ Ausführen", laborStarten);
   knopf("↙ Andocken", laborEditorAndocken);
   const steuerung = doc.createElement("footer");
@@ -313,20 +304,12 @@ function erstelleLaborUi() {
   });
 
   // --- Kopf des Quellcode-Panels: Schriftgröße und Vorlage ---------------------
-  ui.lAbdocken = platziere(createButton("↗ Abdocken"), 750, 300, 112, "klein");
+  ui.lAbdocken = platziere(createButton("↗ Abdocken"), 870, 300, 112, "klein");
   ui.lAbdocken.attribute("title", "Editor in einem eigenen Browserfenster öffnen");
   ui.lAbdocken.elt.addEventListener("click", () => {
     if (laborEditorFenster && !laborEditorFenster.closed) laborEditorAndocken();
     else laborEditorAbdocken();
     ui.lAbdocken.elt.blur();
-  });
-  ui.lSchrift = platziere(createSelect(), 874, 300, 112, "schriftwahl");
-  ui.lSchrift.attribute("aria-label", "Schriftgröße im Editor");
-  ui.lSchrift.attribute("title", "Schriftgröße");
-  for (let p = 70; p <= 200; p += 10) ui.lSchrift.option("Aa " + p + " %", String(p));
-  ui.lSchrift.changed(() => {
-    laborSchrift(Number(ui.lSchrift.value()) / 100);
-    ui.lSchrift.elt.blur();
   });
   ui.lVorlage = platziere(createButton("↺ Reset"), 990, 300, 96, "klein");
   ui.lVorlage.attribute("title", "Editor leeren und mit dem Grundgerüst neu beginnen");
@@ -399,6 +382,22 @@ function erstelleLaborUi() {
   // Auch über der Zeilennummernspalte lässt sich der Editor scrollen.
   ui.lBox.elt.addEventListener("wheel", (ev) => {
     const ta = ui.lEditor.elt;
+    if (ev.ctrlKey) {
+      ev.preventDefault();
+      const jetzt = performance.now();
+      if (jetzt - laborRadZeit > 250) laborRadSumme = 0;
+      laborRadZeit = jetzt;
+      const faktor = ev.deltaMode === 1 ? 20 : ev.deltaMode === 2 ? ta.clientHeight : 1;
+      laborRadSumme += ev.deltaY * faktor;
+      const schritte = Math.min(3, Math.floor(Math.abs(laborRadSumme) / 60));
+      if (schritte) {
+        const richtung = Math.sign(laborRadSumme);
+        laborRadSumme -= richtung * schritte * 60;
+        laborSchrift(labor.schrift - richtung * schritte * 0.1);
+        laborSchriftEinblenden();
+      }
+      return;
+    }
     if (ev.target === ta) return;
     const faktor = ev.deltaMode === 1 ? 20 : ev.deltaMode === 2 ? ta.clientHeight : 1;
     const vorher = ta.scrollTop;
@@ -468,15 +467,29 @@ function laborGespeicherteSchrift() {
 function laborSchrift(f) {
   labor.schrift = Math.round(constrain(f, LABOR_SCHRIFT_MIN, LABOR_SCHRIFT_MAX) * 10) / 10;
   ui.lBox.elt.style.setProperty("--ed", String(labor.schrift));
-  const prozent = String(Math.round(labor.schrift * 100));
-  if (ui.lSchrift) ui.lSchrift.value(prozent);
-  if (laborFensterSchrift) laborFensterSchrift.value = prozent;
   try {
     localStorage.setItem(LABOR_SPEICHER + "schrift", String(labor.schrift));
   } catch (e) {
     // kein Speicher verfügbar
   }
   labor.anzeige = "";
+}
+
+function laborSchriftEinblenden() {
+  const box = ui.lBox.elt;
+  if (!laborSchriftAnzeige || laborSchriftAnzeige.parentNode !== box) {
+    if (laborSchriftAnzeige) laborSchriftAnzeige.remove();
+    laborSchriftAnzeige = box.ownerDocument.createElement("div");
+    laborSchriftAnzeige.className = "le-schriftanzeige";
+    laborSchriftAnzeige.setAttribute("role", "status");
+    box.appendChild(laborSchriftAnzeige);
+  }
+  laborSchriftAnzeige.textContent = Math.round(labor.schrift * 100) + " %";
+  clearTimeout(laborSchriftTimer);
+  laborSchriftTimer = setTimeout(() => {
+    if (laborSchriftAnzeige) laborSchriftAnzeige.remove();
+    laborSchriftAnzeige = null;
+  }, 900);
 }
 
 function laborAufgabeWechseln(i) {
@@ -918,7 +931,7 @@ function laborTaste() {
 // Sichtbarkeit der Bedienelemente
 // -----------------------------------------------------------------------------
 function laborUiElemente() {
-  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lAbdocken, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lSchrift, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
+  return [ui.lAufgabe, ui.lIeee, ui.lBox, ui.lAbdocken, ui.lEingabe, ui.lStart, ui.lPruefen, ui.lVorlage, ui.lAnfang, ui.lZurueck, ui.lWeiter, ui.lEnde, ui.lAuto, ui.lRegler];
 }
 
 function aktualisiereLaborUi(an) {
