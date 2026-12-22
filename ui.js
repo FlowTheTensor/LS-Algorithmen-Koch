@@ -108,7 +108,6 @@ function erstelleUi() {
     ["struktogramm", "Struktogramm", 116],
     ["pap", "PAP", 60],
     ["cpp", "C++", 58],
-    ["speicher", "C++ · Speicher", 132],
     ["scl", "SCL", 58],
   ];
   let ax = 660 + 600 - 12 - ansichten.reduce((s, a) => s + a[2] + 6, -6);

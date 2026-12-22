@@ -11,7 +11,7 @@
 //    interpreter.js  führt Struktogramme Schritt für Schritt aus, erzeugt C++/SCL
 //    rezepte.js      die fünf Rezepte mit Lücken, Testfällen und Prüfungsaufgaben
 //    ui.js           Knöpfe, Auswahllisten, Eingabefelder
-//    speicher.js     Speicher-Ansicht: C++ mit Zeilenpfeilen und Stack-Frames
+//    speicher.js     C++-Ansicht mit Zeilenpfeilen und Werten an der Deklaration
 //    labor-*.js      Code-Labor: eigener C++-Code (Interpreter, Aufgaben, Oberfläche)
 //    sketch.js       Ablauf, Zeichnen (Küche, Struktogramm, PAP, Code, Tabelle)
 //
@@ -189,7 +189,7 @@ const TEMPO = { langsam: 1300, mittel: 650, schnell: 180 };
 // -----------------------------------------------------------------------------
 let stufe = 0;
 let modus = "ueben"; // "ueben", "pruefung" oder "labor" (Code-Labor)
-let ansicht = "struktogramm"; // struktogramm | pap | cpp | speicher | scl
+let ansicht = "struktogramm"; // struktogramm | pap | cpp | scl
 let wahl = {}; // gewählte Lücken {id: index}
 let testfall = 0;
 let tempo = "mittel";
@@ -1558,8 +1558,8 @@ function zeichneRezept() {
     zeichneStruktogrammAnsicht(prog, bereich, aktiv);
   } else if (ansicht === "pap") {
     zeichnePapAnsicht(prog, bereich, aktiv);
-  } else if (ansicht === "speicher") {
-    zeichneSpeicherAnsicht(prog, bereich);
+  } else if (ansicht === "cpp" || ansicht === "speicher") {
+    zeichneCppWerte(prog, bereich);
   } else {
     zeichneCodeAnsicht(prog, bereich, aktiv, ansicht);
   }
