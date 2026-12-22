@@ -543,6 +543,14 @@ class CppParser {
     if (vorhanden && vorhanden.rumpf) {
       this.fehler(`Die Funktion ${name}() ist schon definiert (Zeile ${vorhanden.zeile}).`, zeile);
     }
+    // Richtlinie (Skript S. 42): vor main() nur deklarieren, nach main() definieren
+    const mainFertig = this.funktionen.get("main") && this.funktionen.get("main").rumpf;
+    if (name !== "main" && !mainFertig) {
+      this.hinweise.push({
+        zeile,
+        text: `Richtlinie: ${name}() vor main() nur deklarieren (Prototyp: ${typText(typ)} ${name}(…);) und erst nach main() definieren (Skript S. 42).`,
+      });
+    }
     const f = vorhanden || { name, typ, params, rumpf: null, zeile };
     f.typ = typ;
     f.zeile = zeile;
@@ -1075,7 +1083,15 @@ class CppParser {
     return this.binaer(() => this.gleich(), ["&&"]);
   }
   gleich() {
-    return this.binaer(() => this.vergleich(), ["==", "!="]);
+    const e = this.binaer(() => this.vergleich(), ["==", "!="]);
+    if (e.k === "bin" && (e.op === "==" || e.op === "!=") && (istGleitpunkt(e.l) || istGleitpunkt(e.r)) && !this.gleitHinweis) {
+      this.gleitHinweis = true;
+      this.hinweise.push({
+        zeile: e.zeile,
+        text: `${e.op} mit einer Gleitpunktzahl ist kritisch: Sie wird nur ungefähr gespeichert (0.1 + 0.2 ist nicht genau 0.3). Als Schleifenabbruch droht eine Endlosschleife. Besser < bzw. > oder fabs(a - b) < 0.0001.`,
+      });
+    }
+    return e;
   }
   vergleich() {
     const e = this.binaer(() => this.additiv(), ["<", "<=", ">", ">="]);
@@ -1261,6 +1277,37 @@ class CppParser {
       this.fehler("main() ruft man nicht selbst auf.", k.zeile);
     }
     this.fehler(`Die Funktion ${k.v}() ist nicht deklariert. Steht sie vielleicht erst hinter main()? Dann vor main() einen Prototyp schreiben (Skript S. 42).`, k.zeile);
+  }
+}
+
+// Ist ein Ausdruck (vermutlich) eine Gleitpunktzahl? Für den Hinweis bei ==
+function istGleitpunkt(e) {
+  switch (e.k) {
+    case "zahl":
+      return !!e.komma;
+    case "var":
+      return !!(e.typ && e.typ.basis === "double" && !(e.typ.dims && e.typ.dims.length));
+    case "index": {
+      let x = e;
+      while (x.k === "index") {
+        x = x.arr;
+      }
+      return !!(x.typ && x.typ.basis === "double");
+    }
+    case "bin":
+      return ["+", "-", "*", "/"].includes(e.op) && (istGleitpunkt(e.l) || istGleitpunkt(e.r));
+    case "un":
+      return e.op !== "!" && istGleitpunkt(e.e);
+    case "cast":
+      return e.typ.basis === "double";
+    case "ruf":
+      return ["sqrt", "pow", "fabs", "floor", "ceil", "round", "trunc", "sin", "cos", "tan", "log", "log10", "exp"].includes(e.name);
+    case "pre":
+    case "post":
+    case "zuw":
+      return istGleitpunkt(e.k === "zuw" ? e.ziel : e.e);
+    default:
+      return false;
   }
 }
 

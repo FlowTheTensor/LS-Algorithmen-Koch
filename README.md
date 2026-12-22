@@ -1,6 +1,6 @@
 # Algorithmen-Koch · Struktogramme und PAP
 
-Ein Küchenroboter kocht nach Rezepten, die als **Struktogramm nach DIN 66261** geschrieben sind. In jedem Rezept fehlen Bausteine: Die Lücken werden direkt im Struktogramm gefüllt, dann wird probegekocht – Schritt für Schritt, mit Variablentabelle. Funktioniert das Rezept mit **allen Testfällen**, geht es in die Freigabeprüfung (Schreibtischtest). Sechs Freigabestufen von der *Küchenhilfe* bis zum *Küchenchef*.
+Ein Küchenroboter kocht nach Rezepten, die als **Struktogramm nach DIN 66261** geschrieben sind. In jedem Rezept fehlen Bausteine: Die Lücken werden direkt im Struktogramm gefüllt, dann wird probegekocht – Schritt für Schritt, mit Variablentabelle. Funktioniert das Rezept mit **allen Testfällen**, geht es in die Freigabeprüfung (Schreibtischtest). Fünf Freigabestufen von der *Küchenhilfe* bis zum *Küchenchef*.
 
 Erstellt für den Unterricht an der Jakob-Preh-Schule ([bsnes.de](https://www.bsnes.de)), Fachschule für Elektrotechnik, Fach Informationstechnik, 1. Schuljahr (Lerngebiet 3: Algorithmen entwickeln und codieren).
 
@@ -65,7 +65,7 @@ Im Modus **Code-Labor** (Knopf oben rechts) schreiben die Schüler ihren eigenen
 - **Speicher (Stack)** rechts oben: alle Variablen. Nicht initialisierte Variablen stehen mit `?` da, geänderte Werte sind gelb hinterlegt, Arrays erscheinen als Kästchen mit Index, jeder Funktionsaufruf bekommt einen eigenen Rahmen (auch bei Rekursion). Darunter **Konsole** und **Prüfung/Hinweise**.
 - **Steuerung** unter dem Editor: ⏮ ◀ ▶ ⏭, Abspielen, Schieberegler; Tastatur: Pfeiltasten, Pos1/Ende, Leertaste – auch rückwärts, weil jeder Schritt mit seinem Speicherbild aufgezeichnet wird (bis 3000 Schritte; die Ausgabe ist immer vollständig).
 - **Prüfen:** führt das Programm mit mehreren Testeingaben aus und vergleicht die Ausgabe (z. B. Primzahlen bis 20, bis 2 und bis 50). Beim Getränkeautomaten gibt es nur den Probelauf.
-- **Hinweise zum Programmierstil:** Variablen, die nicht zu Beginn des Blocks deklariert werden (auch `int i` im for-Kopf), `=` statt `==` in einer Bedingung, `;` direkt nach `for (…)` und fehlendes `#include <iomanip>`.
+- **Hinweise zum Programmierstil** (außerdem: Funktion vor `main()` definiert statt nur deklariert, `==`/`!=` mit Gleitpunktzahlen): Variablen, die nicht zu Beginn des Blocks deklariert werden (auch `int i` im for-Kopf), `=` statt `==` in einer Bedingung, `;` direkt nach `for (…)` und fehlendes `#include <iomanip>`.
 - **Fehlermeldungen auf Deutsch**, z. B. fehlendes Semikolon (mit der richtigen Zeile), nicht deklarierte Variable („Meinst du summe? Groß-/Kleinschreibung beachten!“), Lesen einer nicht initialisierten Variablen, Index außerhalb des Arrays (mit Verweis auf Skript S. 35), Division durch 0, Endlosschleife (nach 5 Millionen Schritten).
 
 ### Direktlinks
@@ -109,6 +109,8 @@ Bei der Geldsumme in 10-Cent-Stücken steht ein Hinweis im Aufgabenfeld: 1.13 wi
 - den **tatsächlich gespeicherten Wert auf alle Stellen genau** (z. B. 1.12999999999999989341858963598497211933135986328125) und die Abweichung von der Eingabe
 - die Umrechnung in Cent: `betrag * 100`, `int cent = betrag * 100;` (abgeschnitten) und `int cent = round(betrag * 100);`
 
+Außerdem zeigt das Overlay zwei Grenzen: Bei sehr großen Zahlen hilft auch Runden nicht mehr (ab 2⁵³ ≈ 9 · 10¹⁵ kann `double` nicht einmal jede ganze Zahl speichern, `int` läuft schon ab 2 147 483 647 über), und Gleitpunktzahlen vergleicht man nie mit `==` / `!=` – als Schleifenabbruch droht eine Endlosschleife. Das Code-Labor gibt dazu auch einen Hinweis, sobald `==` oder `!=` mit einer Gleitpunktzahl im Programm steht.
+
 Zum Vergleich ist der [IEEE-754-Konverter von h-schmidt.net](https://www.h-schmidt.net/FloatConverter/IEEE754de.html) verlinkt. Die Prüfung der Aufgabe enthält Eingaben, bei denen das Abschneiden auffällt (4.10, 2.30). Neue Aufgaben werden in `labor-aufgaben.js` ergänzt (Text, Tipp, Vorschlag für die Eingabe, Testfälle).
 
 ### Was der Interpreter kann
@@ -123,16 +125,19 @@ Der Interpreter (`labor-interpreter.js`) ist eine eigene Umsetzung für den Umfa
 
 Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – dafür erscheint eine verständliche Meldung. Die Ausgaben wurden mit g++ verglichen (Summe, Fakultät, Primzahlen, Primfaktoren, Fibonacci, Eulerzahl, Dagobert, Dreieck, Arrays, Getränkeautomat, Funktionen, do-while: alle identisch).
 
-## Die sechs Freigabestufen
+## Die fünf Freigabestufen
 
 | Stufe | Thema | Rezept | Freigabe als | Was man lernt |
 |---|---|---|---|---|
 | 1 | Sequenz | Spiegelei braten | Küchenhilfe | Reihenfolge von Anweisungen; manche Schritte hängen voneinander ab, andere sind tauschbar |
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
-| 4 | Bedingte Schleife | Nudelwasser zum Kochen bringen | Koch | kopf- und fußgesteuerte Schleife, Endlosschleife |
-| 5 | Listen | Bestellungen vom Kassensystem | Sous-Chef | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 6 | Funktionen | Burger-Station als Funktion | Küchenchef | Parameter, Rückgabewert, lokale Variablen, Geltungsbereich |
+| 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
+| 5 | Funktionen | Burger-Station als Funktion | Küchenchef | eine Funktion mit Parameter, Rückgabewert und lokaler Variable – genau ein Aufruf |
+
+Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
+
+Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` deklariert** (Prototyp) und **nach `main()` definiert**.
 
 ### Die Lücken je Stufe
 
@@ -141,9 +146,8 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 1 | 6 Arbeitsschritte in eine Reihenfolge bringen (4 von 46 656 Reihenfolgen funktionieren) | Ei ohne Öl, Herd aus, Öl ohne Pfanne |
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
-| 4 | Schleifenart, Bedingung, Heiz-Anweisung | `≠ 100` wird nie falsch (20, 35, … 95, 110): Endlosschleife; fußgesteuert heizt bei 100 °C unnötig eine Minute |
-| 5 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 6 | Startwert, Aufruf, Rückgabe | `preis = 0` im Hauptprogramm: „summe“ existiert nicht; Rückgabewert nicht gespeichert; `Rückgabe 0` |
+| 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
+| 5 | Bedingung, Rückgabe, Aufruf | `wenn mitKaese` in der Funktion: die Variable gehört zum Hauptprogramm; `Rückgabe 6` vergisst den Käse; Aufruf ohne `betrag ←` verliert den Rückgabewert; `burgerBauen(kaese)` im Hauptprogramm kennt `kaese` nicht |
 
 ## Funktionsprüfung mit Testfällen
 
@@ -151,7 +155,7 @@ Jedes Rezept hat mehrere Testfälle (z. B. Sensor meldet 180 °C, 220 °C, 250 �
 
 ## Variablentabelle (Schreibtischtest)
 
-Unten links entsteht beim Probekochen automatisch eine Variablentabelle: eine Zeile pro Schritt, geänderte Werte sind rot markiert. In Stufe 6 erscheinen die **lokalen Variablen** der Funktion (blau) beim Aufruf und verschwinden bei der Rückgabe wieder.
+Unten links entsteht beim Probekochen automatisch eine Variablentabelle: eine Zeile pro Schritt, geänderte Werte sind rot markiert. In Stufe 5 erscheinen die **lokalen Variablen** der Funktion (blau) beim Aufruf und verschwinden bei der Rückgabe wieder.
 
 ## Freigabeprüfung
 
@@ -186,16 +190,15 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Einstieg Sequenz:** Ohne Erklärung das Spiegelei-Rezept lösen lassen. Welche Schritte darf man tauschen, welche nicht? Wie viele richtige Reihenfolgen gibt es? (4)
 - **Grenzwerte:** In Stufe 2 erst mit 250 °C testen – scheinbar klappt alles. Dann 220 °C. Warum ist der Grenzwert der wichtigste Testfall?
 - **Off-by-one:** Stufe 3 mit `von 0 bis anzahl` probekochen und die Pfannkuchen zählen. Welche drei Kombinationen sind richtig?
-- **Endlosschleife:** Stufe 4 mit `solange temperatur ≠ 100` laufen lassen. Warum wird die Bedingung nie falsch? Mit welcher Heizleistung hätte es zufällig geklappt?
-- **Kopf- oder fußgesteuert:** Testfall „100 °C“ mit beiden Schleifenarten vergleichen. Wann ist eine fußgesteuerte Schleife sinnvoll (z. B. „Benutzereingabe wiederholen, bis sie gültig ist“)?
 - **Listen:** Warum klappt `Von Ganzzahl k = 0 bis 2, SW = +1` beim ersten Testfall, aber nicht bei den anderen? Wie heißt die Schleife in C++ (`for (string b : bestellungen)`)?
-- **Geltungsbereich:** In Stufe 6 die Lücke „Startwert“ auf `preis = 0` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären.
-- **Stack verstehen:** Stufe 6 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `belegen(sorte, kaese)`, wann verschwindet er? Warum kann `belegen` nicht auf `summe` zugreifen?
+- **Geltungsbereich:** In Stufe 5 die Bedingung auf `mitKaese` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt die Funktion `mitKaese` nicht, obwohl der Wert doch als `kaese` ankommt?
+- **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `burgerBauen(kaese)`, wann verschwindet er – und mit ihm `preis`?
 - **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
-- **Rückgabewert:** Was passiert, wenn man `belegen(...)` aufruft, ohne das Ergebnis zu speichern?
+- **Rückgabewert:** Was passiert, wenn man `burgerBauen(mitKaese)` aufruft, ohne das Ergebnis in `betrag` zu speichern?
+- **Deklaration und Definition:** In der C++-Ansicht steht der Prototyp vor `main()`, die Definition danach. Was meldet der Compiler, wenn man den Prototyp löscht?
 - **Vom Struktogramm zum Code:** Ein gelöstes Rezept in der C++-Ansicht abschreiben und in der eigenen Entwicklungsumgebung ausführen (Küchenaktionen durch `cout`-Ausgaben ersetzen).
 - **Transfer zur SPS:** Dasselbe Rezept in der SCL-Ansicht. Was ist gleich, was anders (`:=`, `#`, `END_IF`)? – Vorbereitung auf die SCL-Stunde am Schuljahresende.
-- **Freigabeprüfung als Wiederholung** vor der Schulaufgabe: Wer hat zuerst alle sechs Siegel?
+- **Freigabeprüfung als Wiederholung** vor der Schulaufgabe: Wer hat zuerst alle fünf Siegel?
 
 ## Dateien
 
@@ -204,7 +207,7 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 | `index.html` | Seite, bindet Schriften, p5.js und die Skripte ein |
 | `style.css` | Gestaltung im Corporate Design der Schule |
 | `interpreter.js` | führt Struktogramme Schritt für Schritt aus (Generator), Variablen mit Geltungsbereich, erzeugt C++- und SCL-Code – reines JavaScript, ohne p5 |
-| `rezepte.js` | die sechs Rezepte: Lücken, Testfälle, Küchenaktionen, Spalten der Variablentabelle, Aufgabengeneratoren der Freigabeprüfung |
+| `rezepte.js` | die fünf Rezepte: Lücken, Testfälle, Küchenaktionen, Spalten der Variablentabelle, Aufgabengeneratoren der Freigabeprüfung |
 | `ui.js` | Knöpfe, Auswahllisten (auch die Lücken im Struktogramm), Eingabefelder |
 | `labor-interpreter.js` | Code-Labor: C++-Interpreter (Lexer, Parser, Ausführung als Generator, Aufzeichnung jedes Schritts) – reines JavaScript, ohne p5 |
 | `labor-aufgaben.js` | Code-Labor: Aufgaben zur for-Schleife (Skript S. 31–32) mit Testfällen |
@@ -231,7 +234,7 @@ wiederhole("temperatur < 100", [ ... ])     // fußgesteuerte Schleife
 fuer("i", "1", "anzahl", [ ... ])           // Zählschleife, Schrittweite +1
 fuer("i", "10", "0", [ ... ], -2)          // Zählschleife abwärts, SW = -2 (erlaubt: -3 … +3, nicht 0)
 jede("b", "bestellungen", [ ... ])          // Schleife über eine Liste
-aufruf("belegen", ['"rind"', "mitKaese"], "summe", true)  // summe = summe + belegen(...)
+aufruf("burgerBauen", ["mitKaese"], "betrag", false, true, "int")  // int betrag = burgerBauen(mitKaese)
 rueckgabe("preis")
 aktion("Herd einschalten", "herdEin();", '"Herd_ein"();', "herd", (z) => { z.k.herd = true; })
 ```

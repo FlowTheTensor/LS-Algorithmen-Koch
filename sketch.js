@@ -3,14 +3,13 @@
 //  Ein Küchenroboter kocht nach Rezepten, die als Struktogramm (DIN 66261)
 //  geschrieben sind. Lücken im Rezept füllen, probekochen, mit allen
 //  Testfällen prüfen – und in der Freigabeprüfung den Schreibtischtest
-//  bestehen. Sechs Freigabestufen von der Küchenhilfe bis zum Küchenchef:
-//    1 Sequenz · 2 Verzweigung · 3 Zählschleife · 4 Bedingte Schleife ·
-//    5 Listen · 6 Funktionen
+//  bestehen. Fünf Freigabestufen von der Küchenhilfe bis zum Küchenchef:
+//    1 Sequenz · 2 Verzweigung · 3 Zählschleife · 4 Listen · 5 Funktionen
 // =============================================================================
 //
 //  Dateien
 //    interpreter.js  führt Struktogramme Schritt für Schritt aus, erzeugt C++/SCL
-//    rezepte.js      die sechs Rezepte mit Lücken, Testfällen und Prüfungsaufgaben
+//    rezepte.js      die fünf Rezepte mit Lücken, Testfällen und Prüfungsaufgaben
 //    ui.js           Knöpfe, Auswahllisten, Eingabefelder
 //    speicher.js     Speicher-Ansicht: C++ mit Zeilenpfeilen und Stack-Frames
 //    labor-*.js      Code-Labor: eigener C++-Code (Interpreter, Aufgaben, Oberfläche)
@@ -180,7 +179,7 @@ let aufgabe = null; // Prüfungsaufgabe
 let serie = 0;
 let rueckmeldung = null;
 let aufloesung = false; // in der Prüfung: Ablauf wird gezeigt
-let freigaben = [false, false, false, false, false, false];
+let freigaben = REZEPTE.map(() => false);
 let stempel = null;
 
 let lueckenRechtecke = {}; // id → {x, y, w, h} im Struktogramm
@@ -577,6 +576,10 @@ function ladeFreigaben() {
     if (roh) {
       const liste = JSON.parse(roh);
       if (Array.isArray(liste) && liste.length === 6) {
+        // alter Stand mit der früheren Stufe „Bedingte Schleife“ an Position 4
+        liste.splice(3, 1);
+      }
+      if (Array.isArray(liste) && liste.length === REZEPTE.length) {
         freigaben = liste.map((x) => x === true);
       }
     }
@@ -594,7 +597,7 @@ function speichereFreigaben() {
 }
 
 function freigabenZuruecksetzen() {
-  freigaben = [false, false, false, false, false, false];
+  freigaben = REZEPTE.map(() => false);
   speichereFreigaben();
 }
 

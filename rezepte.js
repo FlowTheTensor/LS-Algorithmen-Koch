@@ -401,94 +401,7 @@ const REZEPT_ZAEHLSCHLEIFE = {
 };
 
 // =============================================================================
-// Stufe 4 · Bedingte Schleife – Nudelwasser
-// =============================================================================
-const BED_TOPF = ["temperatur < 100", "temperatur != 100", "temperatur > 100"];
-const HEIZ_OPT = [zuw("temperatur", "temperatur + 15"), zuw("temperatur", "temperatur - 15")];
-
-const REZEPT_SCHLEIFE = {
-  id: "schleife",
-  name: "Bedingte Schleife",
-  rang: "Koch",
-  titel: "Nudelwasser zum Kochen bringen",
-  untertitel: "Stufe 4 · Bedingte Schleife: kopf- oder fußgesteuert",
-  auftrag:
-    "Der Topfsensor misst die Wassertemperatur. Die Herdplatte soll so lange heizen, bis das Wasser kocht (100 °C) – keine Minute länger, denn Energie kostet Geld. Erst dann kommen die Nudeln hinein.",
-  tipp: "Achtung, Endlosschleife: Was passiert, wenn die Bedingung nie falsch wird? Und was ist der Unterschied, wenn das Wasser schon kocht?",
-  luecken: [
-    { id: "art", label: "Schleifenart", optionen: ["kopfgesteuert (prüfen, dann heizen)", "fußgesteuert (heizen, dann prüfen)"] },
-    { id: "bed", label: "Bedingung", optionen: BED_TOPF.map((b) => "solange " + schoen(b)) },
-    { id: "heiz", label: "Heizen", optionen: HEIZ_OPT.map((k) => knotenText(k)) },
-  ],
-  bau(w) {
-    const rumpf = [
-      aktion("Herdplatte 1 Minute heizen", "heizen(1);", '"Heizen"(Minuten := 1);', "herd", (z) => {
-        z.k.herd = true;
-      }),
-      w.heiz >= 0 ? L("heiz", Object.assign({}, HEIZ_OPT[w.heiz])) : leer("heiz"),
-      zuw("minuten", "minuten + 1"),
-    ];
-    const bed = w.bed >= 0 ? BED_TOPF[w.bed] : null;
-    let schleife;
-    if (w.art === 1) {
-      schleife = wiederhole(bed, rumpf);
-    } else {
-      schleife = solange(bed, rumpf);
-    }
-    schleife.luecke = "bed";
-    schleife.lueckeArt = "art";
-    return {
-      haupt: [
-        ein("temperatur", "Topfsensor", null, "int"),
-        zuw("minuten", 0, true),
-        schleife,
-        aktion("Nudeln ins Wasser geben", "nudelnHinein();", '"Nudeln_hinein"();', "herd", (z) => {
-          z.k.herd = false;
-          z.k.topf.nudeln = true;
-          z.k.topf.nudelTemp = lv(z, "temperatur");
-        }),
-      ],
-    };
-  },
-  kueche: () => Object.assign(kuecheLeer(), { topf: { nudeln: false, nudelTemp: null } }),
-  spalten: [varSpalte("temperatur"), varSpalte("minuten"), { name: "Herd", lies: (z) => (z.k.herd ? "heizt" : "aus") }, { name: "Nudeln", lies: (z) => (z.k.topf.nudeln ? "im Topf" : "–") }],
-  testfaelle: [20, 65, 100].map((t) => ({
-    name: `Wasser hat ${t} °C`,
-    eingabe: { temperatur: t },
-    erwartet: (z) => {
-      const soll = t >= 100 ? 0 : Math.ceil((100 - t) / 15);
-      if (!z.k.topf.nudeln) {
-        return { ok: false, text: "Die Nudeln sind nie im Topf gelandet." };
-      }
-      if (z.k.topf.nudelTemp < 100) {
-        return { ok: false, text: `Nudeln in ${z.k.topf.nudelTemp} °C warmes Wasser – das gibt Matsch.` };
-      }
-      if (z.vars.minuten > soll) {
-        return { ok: false, text: `${z.vars.minuten} Minuten geheizt, ${soll} hätten gereicht – Energie verschwendet.` };
-      }
-      return { ok: true, text: `Kocht nach ${soll} Minute${soll === 1 ? "" : "n"}, Nudeln hinein.` };
-    },
-  })),
-  pruefung() {
-    const start = waehle([10, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 105]);
-    const d = waehle([10, 15, 20, 25]);
-    const fuss = Math.random() < 0.4;
-    const rumpf = [zuw("temperatur", `temperatur + ${d}`), zuw("minuten", "minuten + 1")];
-    const schleife = fuss ? wiederhole("temperatur < 100", rumpf) : solange("temperatur < 100", rumpf);
-    const haupt = [ein("temperatur", "Topfsensor", null, "int"), zuw("minuten", 0, true), schleife];
-    const frageVar = waehle(["minuten", "temperatur"]);
-    return {
-      prog: { haupt },
-      eingabe: { temperatur: start },
-      frageVar,
-      frage: `Der Topfsensor meldet ${start} °C. Welchen Wert hat „${frageVar}“ nach der Schleife?${fuss ? " (Achtung: fußgesteuert!)" : ""}`,
-      spalten: [varSpalte("temperatur"), varSpalte("minuten")],
-    };
-  },
-};
-
-// =============================================================================
-// Stufe 5 · Listen – Bestellungen abarbeiten
+// Stufe 4 · Listen – Bestellungen abarbeiten
 // =============================================================================
 const BED_BESTELLUNG = ['b == "veggie"', 'b != "veggie"', "veggie == 0"];
 const ZAEHL_VEGGIE = [zuw("veggie", "veggie + 1"), zuw("veggie", "1")];
@@ -496,9 +409,9 @@ const ZAEHL_VEGGIE = [zuw("veggie", "veggie + 1"), zuw("veggie", "1")];
 const REZEPT_LISTE = {
   id: "liste",
   name: "Listen",
-  rang: "Sous-Chef",
+  rang: "Koch",
   titel: "Bestellungen vom Kassensystem",
-  untertitel: "Stufe 5 · Schleife über eine Liste (Array) mit Verzweigung",
+  untertitel: "Stufe 4 · Schleife über eine Liste (Array) mit Verzweigung",
   auftrag:
     "Das Kassensystem schickt eine Liste von Bestellungen, z. B. [\"veggie\", \"rind\", \"veggie\"]. Für jede Bestellung soll der richtige Burger gebraten und mitgezählt werden – egal, wie lang die Liste ist.",
   tipp: "Eine Liste kann 2, 3 oder 5 Einträge haben. Eine Schleife mit festen Grenzen passt nur zu einer Länge.",
@@ -594,31 +507,40 @@ const REZEPT_LISTE = {
 };
 
 // =============================================================================
-// Stufe 6 · Funktionen – Burger-Station mit Parametern und Rückgabewert
+// Stufe 5 · Funktionen – ein Burger mit Parameter und Rückgabewert
 // =============================================================================
-const RUECK_OPT = [rueckgabe("preis"), rueckgabe("0")];
-const INIT_OPT = [zuw("summe", 0, true), zuw("preis", 0, true)];
+//  Bewusst einfach: Das Hauptprogramm ruft die Funktion genau einmal auf.
+//  Zu sehen sind Parameter (kaese), lokale Variable (preis) und Rückgabewert.
+const BED_KAESE = ["kaese", "mitKaese"];
+const RUF_OPT = [
+  { ziel: "betrag", args: ["mitKaese"] },
+  { ziel: null, args: ["mitKaese"] },
+  { ziel: "betrag", args: ["kaese"] },
+];
+const RUECK_OPT = [rueckgabe("preis"), rueckgabe("6")];
 
 const REZEPT_FUNKTION = {
   id: "funktion",
   name: "Funktionen",
   rang: "Küchenchef",
   titel: "Burger-Station als Funktion",
-  untertitel: "Stufe 6 · Funktionen: Parameter, Rückgabewert, lokale Variablen",
+  untertitel: "Stufe 5 · Funktionen: Parameter, Rückgabewert, lokale Variablen",
   auftrag:
-    "Die Funktion belegen(sorte, kaese) baut einen Burger und gibt seinen Preis zurück: 6 €, mit Käse 7 €. Das Hauptprogramm bestellt einen Rind-Burger (Käse je nach Gast) und einen Veggie-Burger ohne Käse und addiert die Preise.",
-  tipp: "Variablen einer Funktion sind lokal: Sie entstehen beim Aufruf und verschwinden bei der Rückgabe. Schau in der Variablentabelle zu!",
+    "Die Funktion burgerBauen(kaese) belegt einen Burger und gibt seinen Preis zurück: 6 €, mit Käse 7 €. Das Hauptprogramm liest die Bestellung ein, ruft die Funktion genau einmal auf und gibt den Preis aus.",
+  tipp: "kaese ist der Parameter der Funktion, mitKaese die Variable im Hauptprogramm: Beim Aufruf wird der Wert kopiert. preis gibt es nur, solange die Funktion läuft – schau in der Variablentabelle zu!",
   luecken: [
-    { id: "init", label: "Startwert", optionen: INIT_OPT.map((k) => knotenText(k)) },
-    { id: "ruf", label: "Aufruf", optionen: [`summe ${PFEIL} summe + belegen("rind", mitKaese)`, 'belegen("rind", mitKaese)'] },
+    { id: "bed", label: "Bedingung", optionen: BED_KAESE },
     { id: "rueck", label: "Rückgabe", optionen: RUECK_OPT.map((k) => knotenText(k)) },
+    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "burgerBauen", args: r.args, ziel: r.ziel }, PFEIL)) },
   ],
   bau(w) {
+    const pruefe = wenn(w.bed >= 0 ? BED_KAESE[w.bed] : null, [zuw("preis", "preis + 1")], []);
+    pruefe.luecke = "bed";
     const rumpf = [
       zuw("preis", 6, true),
-      wenn("kaese", [zuw("preis", "preis + 1")], []),
-      aktion("Burger belegen", "burgerBelegen(sorte, kaese);", '"Burger_belegen"(#sorte, #kaese);', "teller", (z) => {
-        z.k.teller.push(lv(z, "sorte") === "veggie" ? "veggie" : "rind");
+      pruefe,
+      aktion("Burger belegen", "burgerBelegen();", '"Burger_belegen"();', "teller", (z) => {
+        z.k.teller.push("rind");
         if (lv(z, "kaese")) {
           z.k.kaese = (z.k.kaese || 0) + 1;
         }
@@ -626,56 +548,48 @@ const REZEPT_FUNKTION = {
       w.rueck >= 0 ? L("rueck", Object.assign({}, RUECK_OPT[w.rueck])) : leer("rueck"),
     ];
     let ruf;
-    if (w.ruf === 0) {
-      ruf = aufruf("belegen", ['"rind"', "mitKaese"], "summe", true);
-    } else if (w.ruf === 1) {
-      ruf = aufruf("belegen", ['"rind"', "mitKaese"], null, false);
+    if (w.ruf >= 0) {
+      const r = RUF_OPT[w.ruf];
+      ruf = aufruf("burgerBauen", r.args, r.ziel, false, !!r.ziel, "int");
     } else {
       ruf = leer("ruf");
     }
     ruf.luecke = "ruf";
     return {
-      funktionen: [{ name: "belegen", typ: "int", params: [{ name: "sorte", typ: "string" }, { name: "kaese", typ: "bool" }], rumpf }],
-      haupt: [
-        ein("mitKaese", "Bestellung", null, "bool"),
-        w.init >= 0 ? L("init", Object.assign({}, INIT_OPT[w.init])) : leer("init"),
-        ruf,
-        aufruf("belegen", ['"veggie"', "false"], "summe", true),
-        aus("summe"),
-      ],
+      funktionen: [{ name: "burgerBauen", typ: "int", params: [{ name: "kaese", typ: "bool" }], rumpf }],
+      haupt: [ein("mitKaese", "Bestellung", null, "bool"), ruf, aus("betrag")],
     };
   },
   kueche: () => Object.assign(kuecheLeer(), { kaese: 0 }),
-  spalten: [varSpalte("mitKaese"), varSpalte("summe"), varSpalte("sorte", true), varSpalte("kaese", true), varSpalte("preis", true)],
+  spalten: [varSpalte("mitKaese"), varSpalte("betrag"), varSpalte("kaese", true), varSpalte("preis", true)],
   testfaelle: [true, false].map((k) => ({
     name: k ? "Gast will Käse" : "Gast ohne Käse",
     eingabe: { mitKaese: k },
     erwartet: (z) => {
-      const soll = k ? 13 : 12;
-      if (z.k.teller.length !== 2) {
-        return { ok: false, text: `Es wurden ${z.k.teller.length} statt 2 Burger gebaut.` };
+      const soll = k ? 7 : 6;
+      if (z.k.teller.length !== 1) {
+        return { ok: false, text: `Es wurden ${z.k.teller.length} statt 1 Burger gebaut.` };
       }
-      if (z.vars.summe !== soll) {
-        return { ok: false, text: `Die Summe ist ${z.vars.summe} €, richtig wären ${soll} €.` };
+      if (z.vars.betrag !== soll) {
+        return { ok: false, text: `Ausgegeben werden ${z.vars.betrag} €, richtig wären ${soll} €.` };
       }
-      return { ok: true, text: `2 Burger, zusammen ${soll} €.` };
+      return { ok: true, text: `1 Burger ${k ? "mit" : "ohne"} Käse, ${soll} €.` };
     },
   })),
+  // Prüfungsaufgaben: ebenfalls genau ein Funktionsaufruf
   pruefung() {
-    const variante = waehle(["doppel", "preis"]);
-    if (variante === "doppel") {
+    if (Math.random() < 0.5) {
       const m = zufall(2, 4);
       const p = zufall(1, 3);
       const n = zufall(1, 5);
       const f = { name: "rechne", typ: "int", params: [{ name: "x", typ: "int" }], rumpf: [zuw("y", `x * ${m}`, true), rueckgabe(`y + ${p}`)] };
-      const haupt = [zuw("a", n, true), aufruf("rechne", ["a"], "b", false, true), aufruf("rechne", ["b - a"], "c", false, true)];
-      const frageVar = waehle(["b", "c"]);
+      const haupt = [zuw("a", n, true), aufruf("rechne", ["a"], "b", false, true)];
       return {
         prog: { funktionen: [f], haupt },
         eingabe: {},
-        frageVar,
-        frage: `Welchen Wert hat „${frageVar}“ am Ende des Hauptprogramms?`,
-        spalten: [varSpalte("a"), varSpalte("b"), varSpalte("c"), varSpalte("x", true), varSpalte("y", true)],
+        frageVar: "b",
+        frage: "Welchen Wert hat „b“ am Ende des Hauptprogramms?",
+        spalten: [varSpalte("a"), varSpalte("b"), varSpalte("x", true), varSpalte("y", true)],
       };
     }
     const grenze = zufall(3, 6);
@@ -688,19 +602,18 @@ const REZEPT_FUNKTION = {
       rumpf: [zuw("p", `menge * ${st}`, true), wenn(`menge > ${grenze}`, [zuw("p", `p - ${rabatt}`)], []), rueckgabe("p")],
     };
     const a = zufall(1, 8);
-    const b = zufall(1, 8);
-    const haupt = [zuw("summe", 0, true), aufruf("preis", [String(a)], "summe", true), aufruf("preis", [String(b)], "summe", true)];
+    const haupt = [zuw("anzahl", a, true), aufruf("preis", ["anzahl"], "summe", false, true)];
     return {
       prog: { funktionen: [f], haupt },
       eingabe: {},
       frageVar: "summe",
       frage: "Welchen Wert hat „summe“ am Ende des Hauptprogramms?",
-      spalten: [varSpalte("summe"), varSpalte("menge", true), varSpalte("p", true)],
+      spalten: [varSpalte("anzahl"), varSpalte("summe"), varSpalte("menge", true), varSpalte("p", true)],
     };
   },
 };
 
-const REZEPTE = [REZEPT_SEQUENZ, REZEPT_VERZWEIGUNG, REZEPT_ZAEHLSCHLEIFE, REZEPT_SCHLEIFE, REZEPT_LISTE, REZEPT_FUNKTION];
+const REZEPTE = [REZEPT_SEQUENZ, REZEPT_VERZWEIGUNG, REZEPT_ZAEHLSCHLEIFE, REZEPT_LISTE, REZEPT_FUNKTION];
 
 // Prüfungsaufgabe erzeugen und die richtige Antwort ausrechnen
 function neuePruefung(stufe) {

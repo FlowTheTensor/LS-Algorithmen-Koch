@@ -116,7 +116,7 @@ function istGleitpunkt(typ) {
 function istGanzzahl(typ) {
   return typ === "int" || typ === "long" || typ === "short";
 }
-// Funktionskopf im Struktogramm / PAP: „Funktion belegen(Zeichenkette sorte, Wahrheitswert kaese) : Ganzzahl“
+// Funktionskopf im Struktogramm / PAP: „Funktion burgerBauen(Wahrheitswert kaese) : Ganzzahl“
 function funktionKopf(f, mitWort) {
   const params = f.params.map((p) => `${typName(p.typ)} ${p.name}`).join(", ");
   return `${mitWort === false ? "" : "Funktion "}${f.name}(${params}) : ${typName(f.typ)}`;
@@ -446,11 +446,14 @@ function cppZeilen(prog) {
         zeile("???   // Lücke füllen", k, t);
     }
   }
-  for (const f of prog.funktionen || []) {
-    zeile(`${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.name}`).join(", ")}) {`, null, 0, { funktion: f.name });
-    kopfDeklarationen(f.rumpf);
-    block(f.rumpf, 1);
-    zeile("}", null, 0);
+  // Richtlinie (Skript S. 42): Funktionen vor main() deklarieren (Prototyp)
+  // und nach main() definieren.
+  const kopf = (f) => `${f.typ || "int"} ${f.name}(${f.params.map((p) => `${p.typ} ${p.name}`).join(", ")})`;
+  const funktionen = prog.funktionen || [];
+  for (const f of funktionen) {
+    zeile(`${kopf(f)};   // Deklaration (Prototyp)`, null, 0, { prototyp: f.name });
+  }
+  if (funktionen.length) {
     zeile("", null, 0);
   }
   zeile("int main() {", null, 0, { funktion: "main" });
@@ -458,6 +461,13 @@ function cppZeilen(prog) {
   block(prog.haupt, 1);
   zeile("    return 0;", null, 0);
   zeile("}", null, 0);
+  for (const f of funktionen) {
+    zeile("", null, 0);
+    zeile(`${kopf(f)} {   // Definition`, null, 0, { funktion: f.name });
+    kopfDeklarationen(f.rumpf);
+    block(f.rumpf, 1);
+    zeile("}", null, 0);
+  }
   return z;
 }
 

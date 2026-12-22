@@ -189,14 +189,36 @@ function ieeeAktualisieren() {
   const mal = doppelt ? z.gespeichert * 100 : Math.fround(z.gespeichert * 100);
   const abgeschnitten = Math.trunc(mal);
   const gerundet = Math.round(mal);
+  const INT_MAX = 2147483647;
+  const zuGrossInt = Math.abs(mal) > INT_MAX;
+  const zuGrossGenau = Math.abs(mal) >= 2 ** (doppelt ? 53 : 24); // ab hier nicht einmal mehr jede ganze Zahl
+  const intZelle = (w, ok) =>
+    zuGrossInt
+      ? `<td class="mono warn">passt nicht in int (höchstens 2147483647) – Überlauf!</td>`
+      : `<td class="mono ${ok ? "ok" : abgeschnitten !== gerundet ? "warn" : ""}">${w}${!ok && abgeschnitten !== gerundet ? "  ← Nachkommastellen abgeschnitten!" : ""}</td>`;
   html += `
     <div class="ieee-cent">
       <div class="ieee-cent-titel">In Cent umrechnen: <code>${doppelt ? "double" : "float"} betrag = ${roh};</code></div>
       <table class="ieee-tabelle">
         <tr><th><code>betrag * 100</code></th><td class="mono">${ieeeKurz(mal)}</td></tr>
-        <tr><th><code>int cent = betrag * 100;</code></th><td class="mono ${abgeschnitten !== gerundet ? "warn" : ""}">${abgeschnitten}${abgeschnitten !== gerundet ? "  ← Nachkommastellen abgeschnitten!" : ""}</td></tr>
-        <tr><th><code>int cent = round(betrag * 100);</code></th><td class="mono ok">${gerundet}</td></tr>
+        <tr><th><code>int cent = betrag * 100;</code></th>${intZelle(abgeschnitten, false)}</tr>
+        <tr><th><code>int cent = round(betrag * 100);</code></th>${intZelle(gerundet, true)}</tr>
       </table>
+      ${
+        zuGrossGenau || zuGrossInt
+          ? `<p class="ieee-warnung">Bei so großen Zahlen hilft auch Runden nicht mehr: ${
+              zuGrossGenau
+                ? `Ab 2<sup>${doppelt ? 53 : 24}</sup> ≈ ${doppelt ? "9 · 10<sup>15</sup>" : "16,7 Millionen"} kann ${doppelt ? "double" : "float"} nicht einmal mehr jede ganze Zahl speichern – die Cent-Stellen sind dann schon beim Speichern verloren. `
+                : ""
+            }${zuGrossInt ? "Außerdem reicht int nur bis 2 147 483 647 (long long bis etwa 9,2 · 10<sup>18</sup>)." : ""}</p>`
+          : ""
+      }
+    </div>
+    <div class="ieee-achtung">
+      <b>Achtung bei Vergleichen:</b> Zwei Gleitpunktzahlen nie mit <code>==</code> oder <code>!=</code> vergleichen –
+      z. B. ist <code>0.1 + 0.2 == 0.3</code> falsch. Als Schleifenabbruch (<code>for (x = 0; x != 1; x = x + 0.1)</code>)
+      entsteht so eine Endlosschleife. Besser mit <code>&lt;</code> / <code>&gt;</code> vergleichen oder mit Toleranz:
+      <code>fabs(a - b) &lt; 0.0001</code>.
     </div>`;
   inhalt.innerHTML = html;
 }
@@ -223,8 +245,19 @@ function dezimalDifferenz(a, b) {
   const negativ = d < 0n;
   const ziffern = (negativ ? -d : d).toString();
   // als Zahl mit 2 gültigen Stellen: Ziffern · 10^(−st)
-  const exp10 = ziffern.length - 1 - st;
-  const mant = (Number(ziffern.slice(0, 3)) / 100).toFixed(1);
+  let exp10 = ziffern.length - 1 - st;
+  if (exp10 >= 0 && exp10 < 6) {
+    // Abweichung ab 1: als normale Zahl (z. B. „1“ oder „2,5“)
+    const zahl = Number(d) / 10 ** st;
+    return { negativ, text: Math.abs(zahl).toLocaleString("de-DE", { maximumFractionDigits: 2 }) };
+  }
+  // auf 2 gültige Stellen runden (z. B. 1.066 → 1.1)
+  let v = Math.round(Number(ziffern.slice(0, 3).padEnd(3, "0")) / 10) / 10;
+  if (v >= 10) {
+    v /= 10;
+    exp10++;
+  }
+  const mant = v.toFixed(1);
   return { negativ, text: `${mant.replace(".", ",")} · 10<sup>${String(exp10).replace("-", "−")}</sup>` };
 }
 
