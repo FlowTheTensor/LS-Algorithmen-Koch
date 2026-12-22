@@ -968,14 +968,28 @@ function zeichneOfen(x, y, k) {
   rect(x, y, 130, 126, 6);
   fill(...(k.heizt ? [255, 140, 60] : k.ofen && k.ofen.pizza ? [255, 190, 110] : [40, 40, 44]));
   rect(x + 12, y + 50, 106, 62, 4);
+  if (k.ofen && k.ofen.grill && k.heizt) {
+    // Grill unter der Ofendecke glüht
+    stroke(255, 70, 40);
+    strokeWeight(3);
+    noFill();
+    for (let i = 0; i < 4; i++) {
+      line(x + 20 + i * 24, y + 56, x + 34 + i * 24, y + 56);
+    }
+    noStroke();
+  }
   if (k.ofen && k.ofen.pizza) {
-    fill(230, 170, 90);
-    ellipse(x + 65, y + 92, 74, 18);
-    fill(...FARBE.akzent);
-    ellipse(x + 65, y + 90, 62, 13);
-    fill(250, 230, 160);
-    circle(x + 52, y + 89, 6);
-    circle(x + 74, y + 91, 6);
+    zeichnePizza(x + 65, y + 91, 1, k.ofen.extra);
+  }
+  if (k.ofen && k.ofen.gewartet !== null && k.ofen.gewartet !== undefined) {
+    // Zeitschaltuhr: so lange hat der Roboter gewartet
+    fill(30, 30, 34);
+    rect(x + 43, y + 113, 44, 12, 3);
+    fill(120, 255, 150);
+    textFont(MONO);
+    textSize(10);
+    textAlign(CENTER, CENTER);
+    text(`${k.ofen.gewartet} min`, x + 65, y + 119);
   }
   if (k.ofen) {
     sensorAnzeige(x + 65, y + 28, "T1 Ofen", k.ofen.temp, true);
@@ -1021,14 +1035,14 @@ function zeichneTeller(x, yPlatte, k) {
     textAlign(CENTER, BOTTOM);
     text(`${k.stapel}×`, x + 60, y - Math.min(k.stapel, 12) * 6 - 8);
   }
-  // großer Burger der Burger-Station (Stufe Funktionen), Schicht für Schicht
-  if (k.burger && k.burger.length) {
-    zeichneBurgerSchichten(x + 60, y - 2, k.burger);
-  }
   // Spiegelei / Burger
   let bx = x + 16;
   for (const item of k.teller) {
-    if (item === "ei") {
+    if (item === "pizza" || item === "pizzaExtra") {
+      fill(...FARBE.flaeche);
+      ellipse(x + 60, y - 4, 96, 16);
+      zeichnePizza(x + 60, y - 6, 1.15, item === "pizzaExtra");
+    } else if (item === "ei") {
       fill(...FARBE.flaeche);
       ellipse(x + 60, y - 4, 60, 16);
       fill(245, 170, 30);
@@ -1040,34 +1054,19 @@ function zeichneTeller(x, yPlatte, k) {
   }
 }
 
-// Burger aus Schichten von unten nach oben; cx = Mitte, y = Unterkante
-function zeichneBurgerSchichten(cx, y, schichten) {
+// Pizza von schräg oben; extra = mit extra Käse (mehr und größere Käseflecken)
+function zeichnePizza(cx, cy, f, extra) {
   noStroke();
-  let yy = y;
-  for (const s of schichten) {
-    if (s === "unten") {
-      fill(214, 160, 82);
-      rect(cx - 36, yy - 12, 72, 12, 3, 3, 8, 8);
-      yy -= 12;
-    } else if (s === "patty") {
-      fill(110, 66, 40);
-      rect(cx - 38, yy - 11, 76, 11, 5);
-      yy -= 11;
-    } else if (s === "kaese") {
-      fill(246, 200, 60);
-      rect(cx - 38, yy - 4, 76, 4);
-      triangle(cx - 30, yy, cx - 22, yy, cx - 26, yy + 7);
-      triangle(cx + 14, yy, cx + 24, yy, cx + 19, yy + 9);
-      yy -= 4;
-    } else if (s === "oben") {
-      fill(214, 160, 82);
-      arc(cx, yy, 74, 40, PI, TWO_PI);
-      fill(250, 238, 210);
-      for (const [dx, dy] of [[-16, -9], [-4, -14], [9, -10], [20, -6], [-24, -4]]) {
-        ellipse(cx + dx, yy + dy, 4, 2);
-      }
-      yy -= 20;
-    }
+  fill(220, 160, 80);
+  ellipse(cx, cy + 1, 74 * f, 18 * f);
+  fill(...FARBE.akzent);
+  ellipse(cx, cy - 1, 62 * f, 13 * f);
+  fill(250, 226, 140);
+  const flecken = extra
+    ? [[-20, 0, 12], [-6, -2, 14], [9, 1, 13], [21, -1, 10], [-12, 3, 9], [3, 3, 10]]
+    : [[-13, 0, 6], [9, 1, 6]];
+  for (const [dx, dy, d] of flecken) {
+    ellipse(cx + dx * f, cy - 1 + dy * f, d * f, d * f * 0.45);
   }
 }
 

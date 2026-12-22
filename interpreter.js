@@ -116,7 +116,7 @@ function istGleitpunkt(typ) {
 function istGanzzahl(typ) {
   return typ === "int" || typ === "long" || typ === "short";
 }
-// Funktionskopf im Struktogramm / PAP: „Funktion burgerBauen(Ganzzahl belag) : Ganzzahl“
+// Funktionskopf im Struktogramm / PAP: „Funktion pizzaBacken(Ganzzahl belag) : Ganzzahl“
 function funktionKopf(f, mitWort) {
   const params = f.params.map((p) => `${typName(p.typ)} ${p.name}`).join(", ");
   return `${mitWort === false ? "" : "Funktion "}${f.name}(${params}) : ${typName(f.typ)}`;

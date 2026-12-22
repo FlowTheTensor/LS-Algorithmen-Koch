@@ -507,118 +507,136 @@ const REZEPT_LISTE = {
 };
 
 // =============================================================================
-// Stufe 5 · Funktionen – die Funktion baut einen Burger Schicht für Schicht
+// Stufe 5 · Funktionen – Roboter (Hauptprogramm) und Pizzaofen (Funktion)
 // =============================================================================
-//  Bewusst einfach: Das Hauptprogramm ruft die Funktion genau einmal auf.
-//  In der Funktion sieht man an der Verzweigung, ob Käse aufgelegt wird.
-//  Nebenbei zählt sie den Preis mit und gibt ihn zurück.
-//  Hauptprogramm: auswahl (1 = ohne Käse, 2 = mit Käse) → Parameter belag.
+//  Der Roboter fragt den Gast, schiebt die Pizza ein und ruft den Ofen auf.
+//  Der Ofen (Funktion) entscheidet mit einer Verzweigung, ob er für extra Käse
+//  den Grill zuschaltet und länger backt, und gibt die Backzeit an den Roboter
+//  zurück. Der Roboter wartet genau so lange und holt die Pizza heraus.
 const BED_KAESE = ["belag == 2", "belag == 1", "auswahl == 2"];
 const RUF_OPT = [
-  { ziel: "betrag", args: ["auswahl"] },
+  { ziel: "backzeit", args: ["auswahl"] },
   { ziel: null, args: ["auswahl"] },
-  { ziel: "betrag", args: ["belag"] },
+  { ziel: "backzeit", args: ["belag"] },
 ];
+const WARTE_OPT = ["backzeit", "minuten", "10"];
 
-// Burger-Schichten: unten → Patty → (Käse) → oben
-function burgerSchicht(z, schicht) {
-  const b = z.k.burger;
-  if (schicht === "unten") {
-    if (b.length) {
-      throw new KochFehler("Auf dem Teller liegt schon ein Burger.");
+function warteAktion(arg) {
+  return aktion(`warten(${arg})`, `warten(${arg});`, `"Warten"(Minuten := ${sclAusdruck(arg)});`, "ofen", (z) => {
+    let n;
+    try {
+      n = werte(arg, z);
+    } catch (e) {
+      if (arg === "minuten") {
+        throw new KochFehler("Der Roboter kennt „minuten“ nicht – die Variable gehört dem Ofen (Funktion) und ist nach return verschwunden. Zurück kommt nur der Rückgabewert, gespeichert in backzeit.");
+      }
+      throw e;
     }
-  } else if (!b.length) {
-    throw new KochFehler("Zuerst muss die untere Brötchenhälfte auf den Teller.");
-  } else if (b[b.length - 1] === "oben") {
-    throw new KochFehler("Der Burger ist schon zu – oben liegt bereits die Brötchenhälfte.");
-  }
-  if (schicht === "kaese" && !b.includes("patty")) {
-    throw new KochFehler("Käse direkt aufs Brötchen? Erst kommt der Patty.");
-  }
-  b.push(schicht);
-}
-
-function aktionenBurger() {
-  return [
-    aktion("Käse auflegen", "kaeseAuflegen();", '"Kaese_auflegen"();', "teller", (z) => burgerSchicht(z, "kaese")),
-    aktion("Patty auflegen", "pattyAuflegen();", '"Patty_auflegen"();', "teller", (z) => burgerSchicht(z, "patty")),
-    aktion("Brötchen oben auflegen", "broetchenOben();", '"Broetchen_oben"();', "teller", (z) => burgerSchicht(z, "oben")),
-  ];
+    if (!z.k.ofen.pizza) {
+      throw new KochFehler("Der Roboter wartet – aber im Ofen ist gar keine Pizza.");
+    }
+    z.k.ofen.gewartet = n;
+  });
 }
 
 const REZEPT_FUNKTION = {
   id: "funktion",
   name: "Funktionen",
   rang: "Küchenchef",
-  titel: "Burger-Station als Funktion",
+  titel: "Roboter und Pizzaofen",
   untertitel: "Stufe 5 · Funktionen: Parameter, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
-    "Der Gast wählt: 1 = ohne Käse, 2 = mit Käse. Das Hauptprogramm speichert die Wahl in auswahl und ruft burgerBauen(auswahl) genau einmal auf. Die Funktion baut den Burger Schicht für Schicht – ob Käse daraufkommt, entscheidet der Parameter belag. Nebenbei zählt sie den Preis mit (6 €, mit Käse 7 €) und gibt ihn zurück.",
-  tipp: "auswahl gehört zum Hauptprogramm, belag ist der Parameter der Funktion: Beim Aufruf wird der Wert von auswahl nach belag kopiert. Probiere beide Testfälle und schau auf den Teller!",
+    "Der Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse. Er schiebt die Pizza ein und ruft den Ofen pizzaBacken(auswahl) auf. Der Ofen (Funktion) schaltet bei extra Käse den Grill zu und backt 3 Minuten länger. Er gibt die Backzeit an den Roboter zurück – der wartet genau so lange und holt die Pizza heraus.",
+  tipp: "auswahl gehört dem Roboter, belag und minuten gehören dem Ofen. Beim Aufruf wird auswahl nach belag kopiert, mit return kommt minuten als Rückgabewert zurück und landet in backzeit. Schau in der Variablentabelle, wann welche Variable existiert!",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
-    { id: "ja", label: "ja-Zweig", optionen: aktionenBurger().map((a) => a.txt) },
-    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "burgerBauen", args: r.args, ziel: r.ziel }, PFEIL)) },
+    { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "pizzaBacken", args: r.args, ziel: r.ziel }, PFEIL)) },
+    { id: "warten", label: "Warten", optionen: WARTE_OPT.map((a) => `warten(${a})`) },
   ],
   bau(w) {
     const pruefe = wenn(
       w.bed >= 0 ? BED_KAESE[w.bed] : null,
-      [w.ja >= 0 ? L("ja", aktionenBurger()[w.ja]) : leer("ja"), zuw("preis", "preis + 1")],
+      [
+        aktion("Grill zuschalten", "grillAn();", '"Grill_an"();', null, (z) => {
+          z.k.ofen.grill = true;
+        }),
+        zuw("minuten", "minuten + 3"),
+      ],
       []
     );
     pruefe.luecke = "bed";
     const rumpf = [
-      zuw("preis", 6, true),
-      aktion("Brötchen unten auflegen", "broetchenUnten();", '"Broetchen_unten"();', "teller", (z) => burgerSchicht(z, "unten")),
-      aktion("Patty auflegen", "pattyAuflegen();", '"Patty_auflegen"();', "teller", (z) => burgerSchicht(z, "patty")),
+      zuw("minuten", 10, true),
+      aktion("Ofen auf 250 °C heizen", "heizen(250);", '"Heizen"(Grad := 250);', null, (z) => {
+        z.k.ofen.temp = 250;
+        z.k.heizt = true;
+      }),
       pruefe,
-      aktion("Brötchen oben auflegen", "broetchenOben();", '"Broetchen_oben"();', "teller", (z) => burgerSchicht(z, "oben")),
-      rueckgabe("preis"),
+      rueckgabe("minuten"),
     ];
     let ruf;
     if (w.ruf >= 0) {
       const r = RUF_OPT[w.ruf];
-      ruf = aufruf("burgerBauen", r.args, r.ziel, false, !!r.ziel, "int");
+      ruf = aufruf("pizzaBacken", r.args, r.ziel, false, false, "int");
     } else {
       ruf = leer("ruf");
     }
     ruf.luecke = "ruf";
+    const warte = w.warten >= 0 ? L("warten", warteAktion(WARTE_OPT[w.warten])) : leer("warten");
     return {
-      funktionen: [{ name: "burgerBauen", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
-      haupt: [aus('"1 = ohne Käse / 2 = mit Käse"'), ein("auswahl", "Gast", null, "int"), ruf, aus("betrag")],
+      funktionen: [{ name: "pizzaBacken", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
+      haupt: [
+        zuw("backzeit", 0, true),
+        aus('"1 = normal / 2 = mit extra Käse"'),
+        ein("auswahl", "Gast", (z, t) => {
+          z.k.ofen.extra = t === 2;
+        }, "int"),
+        aktion("Pizza einschieben", "pizzaEinschieben();", '"Pizza_einschieben"();', "ofen", (z) => {
+          z.k.ofen.pizza = true;
+        }),
+        ruf,
+        warte,
+        aktion("Pizza herausholen", "pizzaHerausholen();", '"Pizza_herausholen"();', "teller", (z) => {
+          if (!z.k.ofen.pizza) {
+            throw new KochFehler("Im Ofen ist keine Pizza.");
+          }
+          z.k.ofen.pizza = false;
+          z.k.heizt = false;
+          z.k.teller.push(z.k.ofen.extra ? "pizzaExtra" : "pizza");
+        }),
+      ],
     };
   },
-  kueche: () => Object.assign(kuecheLeer(), { burger: [] }),
+  kueche: () => Object.assign(kuecheLeer(), { ofen: { temp: null, pizza: false, grill: false, gewartet: null, extra: false } }),
   spalten: [
     varSpalte("auswahl"),
-    varSpalte("betrag"),
+    varSpalte("backzeit"),
     varSpalte("belag", true),
-    varSpalte("preis", true),
-    { name: "Burger", lies: (z) => (z.k.burger.length ? z.k.burger.map((s) => ({ unten: "Brot", patty: "Patty", kaese: "Käse", oben: "Brot" })[s]).join("·") : "–") },
+    varSpalte("minuten", true),
+    { name: "Ofen", lies: (z) => (z.k.ofen.pizza ? (z.k.ofen.grill ? "Pizza + Grill" : "Pizza") : z.k.teller.length ? "fertig" : "–") },
   ],
-  testfaelle: [true, false].map((k) => ({
-    name: k ? "Gast wählt 2 (mit Käse)" : "Gast wählt 1 (ohne Käse)",
-    eingabe: { auswahl: k ? 2 : 1 },
+  testfaelle: [1, 2].map((a) => ({
+    name: a === 2 ? "Gast wählt 2 (extra Käse)" : "Gast wählt 1 (normal)",
+    eingabe: { auswahl: a },
     erwartet: (z) => {
-      const soll = k ? ["unten", "patty", "kaese", "oben"] : ["unten", "patty", "oben"];
-      const ist = z.k.burger;
-      if (ist.join() !== soll.join()) {
-        const n = ist.filter((s) => s === "patty").length;
-        if (n > 1) {
-          return { ok: false, text: `Doppelter Patty${k ? " statt Käse" : ""} – im ja-Zweig liegt die falsche Aktion.` };
-        }
-        if (k && !ist.includes("kaese")) {
-          return { ok: false, text: "Der Gast wollte Käse, aber auf dem Burger ist keiner." };
-        }
-        if (!k && ist.includes("kaese")) {
-          return { ok: false, text: "Der Gast wollte keinen Käse, aber er liegt auf dem Burger – prüfe die Bedingung." };
-        }
-        return { ok: false, text: "Der Burger ist nicht richtig geschichtet." };
+      const soll = a === 2 ? 13 : 10;
+      const o = z.k.ofen;
+      if (a === 1 && o.grill) {
+        return { ok: false, text: "Der Gast wollte keinen extra Käse, aber der Ofen hat den Grill zugeschaltet – prüfe die Bedingung." };
       }
-      if (z.vars.betrag !== (k ? 7 : 6)) {
-        return { ok: false, text: `Der Burger stimmt, aber ausgegeben werden ${z.vars.betrag} € statt ${k ? 7 : 6} €.` };
+      if (a === 2 && !o.grill) {
+        return { ok: false, text: "Extra Käse bestellt, aber der Grill blieb aus – der Käse zerläuft nicht." };
       }
-      return { ok: true, text: `Burger ${k ? "mit" : "ohne"} Käse, ${k ? 7 : 6} €.` };
+      if (o.gewartet === 0) {
+        return { ok: false, text: "Der Roboter hat 0 Minuten gewartet – die Pizza ist roh. Der Rückgabewert des Ofens ging verloren." };
+      }
+      if (o.gewartet !== soll) {
+        return {
+          ok: false,
+          text: o.gewartet < soll ? `Nur ${o.gewartet} statt ${soll} Minuten gewartet – der Käse ist noch nicht zerlaufen.` : `${o.gewartet} statt ${soll} Minuten – die Pizza ist verbrannt.`,
+        };
+      }
+      return { ok: true, text: `Pizza ${a === 2 ? "mit extra Käse" : "normal"}, ${soll} Minuten gebacken.` };
     },
   })),
   // Prüfungsaufgaben: ebenfalls genau ein Funktionsaufruf
