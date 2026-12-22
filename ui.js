@@ -177,8 +177,8 @@ function erstelleUi() {
   });
   ui.alleTests = platziere(createButton("✓ Alle Testfälle prüfen"), 1294, 536, 264, "primaer");
   // Stufe 5: Umschalter Wertübergabe / Referenzübergabe
-  ui.perWert = platziere(createButton("Wert (call by value)"), 1294, 590, 130, "klein", "umschalter");
-  ui.perRef = platziere(createButton("Referenz (by reference)"), 1428, 590, 130, "klein", "umschalter");
+  ui.perWert = platziere(createButton("call by value"), 1294, 590, 126, "klein", "umschalter");
+  ui.perRef = platziere(createButton("call by reference"), 1426, 590, 138, "klein", "umschalter");
   ui.perWert.attribute("title", "Der kleine Roboter bekommt eine Kopie der Zahl und gibt die Backzeit mit return zurück");
   ui.perRef.attribute("title", "Beide Roboter arbeiten auf einem gemeinsamen Zettel – übergeben werden nur die Adressen");
   const umschalten = (ref) => {
@@ -319,7 +319,7 @@ function aktualisiereUi() {
     }
     return;
   }
-  zeige(ui.reset, true);
+  zeige(ui.reset, modus === "pruefung");
   ui.stufen.forEach((k) => zeige(k, true));
   for (const id of Object.keys(ui.ansichten)) {
     zeige(ui.ansichten[id], true);
@@ -330,6 +330,13 @@ function aktualisiereUi() {
   });
   for (const id of Object.keys(ui.ansichten)) {
     klasse(ui.ansichten[id], "aktiv", ansicht === id);
+    // Ansichtsknöpfe wandern mit dem Rezept-Panel (rechtsbündig im Kopf)
+    const k = ui.ansichten[id];
+    if (!k._grund) {
+      k._grund = { x: k._pos.x, y: k._pos.y, w: k._pos.w };
+    }
+    const dx = P_REZEPT.x + P_REZEPT.w - (660 + 600);
+    setzePos(k, k._grund.x + dx, k._grund.y + (P_REZEPT.y - 84), k._grund.w);
   }
 
   const mitUmschalter = ueben && REZEPTE[stufe] === REZEPT_FUNKTION;
@@ -354,7 +361,19 @@ function aktualisiereUi() {
     }
   });
 
-  // Üben
+  // Üben: Bedienelemente im Probelauf unter der Küche, in der Prüfung an der alten Stelle
+  for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests, ui.perWert, ui.perRef]) {
+    if (!el._grund) {
+      el._grund = { x: el._pos.x, y: el._pos.y, w: el._pos.w };
+    }
+    const g = el._grund;
+    if (ueben) {
+      const dy = el === ui.perWert || el === ui.perRef ? 256 : 268;
+      setzePos(el, g.x - 1252, g.y + dy, g.w);
+    } else {
+      setzePos(el, g.x, g.y, g.w);
+    }
+  }
   for (const el of [ui.testfall, ui.zurueck, ui.schritt, ui.auto, ui.neu, ui.tempo, ui.alleTests]) {
     zeige(el, ueben);
   }

@@ -69,6 +69,31 @@ const P_TABELLE = { x: 24, y: 500, w: 620, h: 384, titel: "Variablentabelle · S
 const P_REZEPT = { x: 660, y: 84, w: 600, h: 800, titel: "Rezept" };
 const P_AUFTRAG = { x: 1276, y: 84, w: 300, h: 560, titel: "Auftrag" };
 const P_FREIGABE = { x: 1276, y: 660, w: 300, h: 224, titel: "Freigaben" };
+
+// Zwei Layouts: „Kochen · üben“ (Auftrag oben über die volle Breite, ohne
+// Variablentabelle) und „Freigabeprüfung“ (mit Variablentabelle für den Schreibtischtest)
+const LAYOUT = {
+  ueben: {
+    kueche: { x: 24, y: 200, w: 620, h: 400 },
+    rezept: { x: 660, y: 200, w: 916, h: 684 },
+    auftrag: { x: 24, y: 64, w: 1552, h: 120 },
+    freigabe: { x: 1276, y: 660, w: 300, h: 224 },
+  },
+  pruefung: {
+    kueche: { x: 24, y: 84, w: 620, h: 400 },
+    rezept: { x: 660, y: 84, w: 600, h: 800 },
+    auftrag: { x: 1276, y: 84, w: 300, h: 560 },
+    freigabe: { x: 1276, y: 660, w: 300, h: 224 },
+  },
+};
+const P_ABLAUF = { x: 24, y: 616, w: 620, h: 268, titel: "Probelauf" };
+function setzeLayout() {
+  const l = LAYOUT[modus === "pruefung" ? "pruefung" : "ueben"];
+  Object.assign(P_KUECHE, l.kueche);
+  Object.assign(P_REZEPT, l.rezept);
+  Object.assign(P_AUFTRAG, l.auftrag);
+  Object.assign(P_FREIGABE, l.freigabe);
+}
 const KOPF_H = 34;
 
 const FARBE_HELL = {
@@ -292,11 +317,18 @@ function draw() {
     if (modus === "labor") {
       zeichneLabor();
     } else {
+      setzeLayout();
       zeichneKueche();
-      zeichneTabelle();
+      if (modus === "pruefung") {
+        zeichneTabelle();
+      } else {
+        zeichneAblauf();
+      }
       zeichneRezept();
       zeichneAuftrag();
-      zeichneFreigaben();
+      if (modus === "pruefung") {
+        zeichneFreigaben();
+      }
       zeichneStempel();
     }
     zeichneFehlerMeldung();
@@ -799,7 +831,7 @@ function zeichneStatus() {
   } else if (modus === "pruefung") {
     txt = `Freigabeprüfung „${rezept().rang}“: Rechne das Programm im Kopf durch (Schreibtischtest). ${SERIE_ZIEL} richtige Antworten in Folge ergeben das Prüfsiegel.`;
   } else {
-    txt = "Lücken direkt im Struktogramm wählen · → Schritt · ← zurück · Leertaste probekochen · R Neustart · „Alle Testfälle prüfen“ testet das Rezept";
+    return;
   }
   text(txt, 26, 70);
 }
@@ -838,7 +870,6 @@ function zeichneKueche() {
     line(xx, boden - 94, xx, boden - 4);
   }
 
-  zeichneTafel(x0 + 30, p.y + KOPF_H + 12, k, z);
   zeichneRegal(x0 + 34, boden - 232);
   if (!k.helfer) {
     zeichneHerd(x0 + 176, boden - 110, k, z);
@@ -890,7 +921,6 @@ function zeichneRegal(x, y) {
   textFont(SCHRIFT);
   textSize(11);
   textAlign(CENTER, TOP);
-  text("Vorrat", x + 55, y + 100);
 }
 
 function zeichneHerd(x, yPlatte, k, z) {
@@ -1386,9 +1416,9 @@ function zeichneSprechblase(boden) {
     farbe = FARBE.gruen;
   }
   const p = P_KUECHE;
-  const bx = p.x + 216;
+  const bx = p.x + 16;
   const by = p.y + KOPF_H + 12;
-  const bw = p.w - 232;
+  const bw = p.w - 32;
   textFont(SCHRIFT);
   textSize(13);
   const zeilen = umbrechen(txt, bw - 24).slice(0, 3);
@@ -2183,20 +2213,47 @@ function zeichneAuftrag() {
     zeichnePruefungInfo(x, y, b);
     return;
   }
+  // Auftrag über die volle Breite: links Titel und Auftrag, rechts der Tipp
   const rz = rezept();
-  y += absatz(rz.titel, x, y, b, 16, FARBE.text, true) + 6;
-  y += absatz(rz.auftrag, x, y, b, 13, FARBE.text) + 8;
-  absatz("Tipp: " + rz.tipp, x, y, b, 12, FARBE.blass);
-  // Beschriftungen der Knöpfe
+  const bl = Math.round(b * 0.6);
+  let yl = y;
+  yl += absatz(rz.titel, x, yl, bl, 16, FARBE.text, true) + 6;
+  absatz(rz.auftrag, x, yl, bl, 13, FARBE.text);
+  const xt = x + bl + 32;
+  absatz("Tipp: " + rz.tipp, xt, y + 2, b - bl - 32, 13, FARBE.blass);
+}
+
+// Probelauf (rechte Spalte im Übungsmodus): Testfall, Schritte, Testergebnisse
+function zeichneAblauf() {
+  const p = P_ABLAUF;
+  panel(p);
+  const x = p.x + 18;
+  const b = p.w - 36;
   noStroke();
   fill(...FARBE.grau);
   textFont(SCHRIFT);
   textSize(12);
   textAlign(LEFT, BOTTOM);
-  text("Testfall (Eingabe für den Probelauf)", x, 404);
-  // Ergebnisse aller Testfälle
+  text("Testfall (Eingabe für den Probelauf)", x, p.y + 56);
+  // Ergebnisse aller Testfälle in der rechten Hälfte
+  const xr = p.x + 330;
+  const br = p.w - 348;
+  stroke(...FARBE.linie);
+  strokeWeight(1);
+  line(xr - 14, p.y + KOPF_H + 10, xr - 14, p.y + p.h - 12);
+  noStroke();
+  fill(...FARBE.grau);
+  textAlign(LEFT, BOTTOM);
+  text("Ergebnisse aller Testfälle", xr, p.y + 56);
+  if (!testErgebnisse) {
+    fill(...FARBE.blass);
+    textAlign(LEFT, TOP);
+    absatz("Noch nicht geprüft – „Alle Testfälle prüfen“ testet das Rezept mit jeder Eingabe.", xr, p.y + 64, br, 12, FARBE.blass);
+  }
   if (testErgebnisse) {
-    let yy = 572;
+    const x = xr;
+    const b = br;
+    let yy = p.y + 64;
     for (const e of testErgebnisse) {
       noStroke();
       fill(...(e.ok ? FARBE.gruen : FARBE.akzent));
@@ -2313,12 +2370,13 @@ function zeichneFreigaben() {
     text(rz.rang, p.x + p.w - 16, zy + 11);
   });
   const anzahl = freigaben.filter((f) => f).length;
+  const alle = REZEPTE.length;
   noStroke();
   textFont(SCHRIFT);
   textSize(11);
   textAlign(LEFT, TOP);
-  fill(...(anzahl === 6 ? FARBE.akzent : FARBE.blass));
-  text(anzahl === 6 ? "Alle Freigaben: Küchenchef der Laborkantine!" : `${anzahl} von 6 Prüfsiegeln`, x, y + 6 * 28 + 2);
+  fill(...(anzahl === alle ? FARBE.akzent : FARBE.blass));
+  text(anzahl === alle ? "Alle Freigaben: Küchenchef der Laborkantine!" : `${anzahl} von ${alle} Prüfsiegeln`, x, y + alle * 28 + 2);
 }
 
 function zeichneStempel() {
