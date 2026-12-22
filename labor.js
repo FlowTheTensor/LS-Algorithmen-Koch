@@ -257,10 +257,11 @@ function laborEditorAbdocken() {
     eingabe.value = "";
     const vorher = labor.schritt;
     labor.lauf.weiter(20000);
-    labor.schritt = labor.lauf.wartet ? laborSchritte() - 1 : Math.min(vorher + 1, laborSchritte() - 1);
+    // Nach der Eingabe am nächsten Schritt fortsetzen. Der nächste
+    // cin-Halt wird beim Durchgehen der Schleife erreicht.
+    labor.schritt = Math.min(vorher + 1, Math.max(0, laborSchritte() - 1));
     labor.anzeige = "";
     laborFensterAktualisieren();
-    if (labor.lauf.wartet) eingabe.focus();
   });
   konsole.append(ausgabe, formular);
   ui.lWerte.elt.parentElement.classList.add("le-fensterkonsole");
@@ -317,11 +318,11 @@ function laborFensterAktualisieren() {
   s.regler.max = String(Math.max(0, n - 1));
   s.regler.value = String(labor.schritt);
   s.auto.textContent = labor.auto ? "■" : "▶▶";
-  const text = labor.geaendert ? "Code geändert · neu ausführen" : labor.lauf && labor.lauf.wartet ? "Wartet auf cin" : hat ? `Schritt ${labor.schritt + 1} / ${n}` : "Noch nicht ausgeführt";
-  if (s.status.textContent !== text) s.status.textContent = text;
   const lauf = labor.lauf;
   const stand = lauf && !labor.geaendert ? lauf.schritte[labor.schritt] : null;
   const eingabeJetzt = !!(lauf && lauf.wartet && stand && stand.art === "warte" && !labor.geaendert);
+  const text = labor.geaendert ? "Code geändert · neu ausführen" : eingabeJetzt ? "Wartet auf cin" : hat ? `Schritt ${labor.schritt + 1} / ${n}` : "Noch nicht ausgeführt";
+  if (s.status.textContent !== text) s.status.textContent = text;
   if (ui.lFensterKonsole) {
     ui.lFensterKonsole.classList.toggle("wartet", eingabeJetzt);
   }
@@ -1070,7 +1071,6 @@ function laborStarten() {
   labor.anzeige = "";
   labor.zuletztGescrollt = -1;
   labor.lauf.weiter(20000);
-  if (labor.lauf.wartet) labor.schritt = laborSchritte() - 1;
 }
 
 function laborSchritte() {
@@ -1090,6 +1090,10 @@ function laborGehe(i, vomRegler) {
 function laborAutoUmschalten() {
   if (!labor.lauf || labor.geaendert) {
     laborStarten();
+  }
+  if (labor.lauf.wartet && labor.schritt >= laborSchritte() - 1) {
+    labor.auto = false;
+    return;
   }
   if (labor.schritt >= laborSchritte() - 1) {
     labor.schritt = 0;
