@@ -353,6 +353,9 @@ function erstelleLaborUi() {
   ui.lRinneInnen = createDiv("").addClass("le-rinne-innen").parent(ui.lRinne);
   const flaeche = createDiv("").addClass("le-flaeche").parent(ui.lBox);
   ui.lMarken = createDiv("").addClass("le-marken").parent(flaeche);
+  ui.lBedingung = createDiv("").addClass("le-bedingung").parent(flaeche);
+  ui.lBedingungInnen = createSpan("").addClass("le-bedingung-wert").parent(ui.lBedingung);
+  ui.lBedingungInnen.elt.setAttribute("role", "status");
   ui.lWerte = createDiv("").addClass("le-werte").parent(flaeche);
   ui.lWerteInnen = createDiv("").addClass("le-werte-innen").parent(ui.lWerte);
   ui.lEditor = createElement("textarea").addClass("le-text").parent(flaeche);
@@ -544,6 +547,7 @@ function laborEditorScroll() {
   ui.lRinneInnen.elt.style.transform = `translateY(${-y}px)`;
   ui.lMarken.elt.style.transform = `translateY(${-y}px)`;
   ui.lWerteInnen.elt.style.transform = `translateY(${-y}px)`;
+  ui.lBedingungInnen.elt.style.transform = `translateY(${-y}px)`;
 }
 
 // Erkennt Zeichen in Kommentaren und Zeichenketten beim Ergänzen von Klammern.
@@ -661,6 +665,10 @@ function laborMarkierung() {
   }
   const s = l.schritte[labor.schritt];
   const vorher = labor.schritt > 0 ? l.schritte[labor.schritt - 1] : null;
+  if (s && typeof s.ergebnis === "boolean") {
+    m.gerade = s.zeile;
+    return m;
+  }
   if (s && s.art === "fehler") {
     m.fehler = s.zeile;
   } else if (s && s.art !== "fertig") {
@@ -682,6 +690,31 @@ function laborWertText(wert, tiefe = 0) {
 // Werte stehen auf Höhe der Deklaration. Bei Rekursion zeigt die jüngste
 // aktive Instanz derselben Deklaration ihren Wert.
 let laborWerteStand = null;
+let laborBedingungStand = null;
+function laborEditorBedingung() {
+  const ta = ui.lEditor.elt;
+  const s = labor.lauf && !labor.geaendert ? labor.lauf.schritte[labor.schritt] : null;
+  const ergebnis = s && typeof s.ergebnis === "boolean" ? s : null;
+  if (laborBedingungStand && laborBedingungStand.schritt === ergebnis &&
+      laborBedingungStand.schrift === labor.schrift && laborBedingungStand.breite === width &&
+      laborBedingungStand.dokument === ta.ownerDocument) return;
+  laborBedingungStand = { schritt: ergebnis, schrift: labor.schrift, breite: width, dokument: ta.ownerDocument };
+  const el = ui.lBedingungInnen.elt;
+  ui.lBedingung.elt.parentElement.classList.toggle("le-mit-bedingung", !!ergebnis);
+  if (!ergebnis) return;
+  const stil = ta.ownerDocument.defaultView.getComputedStyle(ta);
+  const lh = parseFloat(stil.lineHeight) || 20;
+  const oben = parseFloat(stil.paddingTop) || 0;
+  el.style.top = `${oben + (ergebnis.zeile - 1) * lh}px`;
+  el.style.height = lh + "px";
+  el.style.lineHeight = lh + "px";
+  el.classList.toggle("le-wahr", ergebnis.ergebnis);
+  el.classList.toggle("le-falsch", !ergebnis.ergebnis);
+  el.textContent = (ergebnis.vergleich || "") + " == " + String(ergebnis.ergebnis);
+  el.title = el.textContent;
+  laborEditorScroll();
+}
+
 function laborEditorWerte() {
   const lauf = labor.lauf;
   const schritt = lauf && !labor.geaendert ? lauf.schritte[labor.schritt] : null;
@@ -758,6 +791,7 @@ function laborEditorWerte() {
 // Randspalte und Markierungen nur neu aufbauen, wenn sich etwas geändert hat
 function laborEditorAnzeige() {
   laborEditorWerte();
+  laborEditorBedingung();
   const ta = ui.lEditor.elt;
   const zeilen = ta.value.split("\n").length;
   const m = laborMarkierung();

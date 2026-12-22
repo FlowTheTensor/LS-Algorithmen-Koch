@@ -1944,6 +1944,30 @@ class CppMaschine {
     }
   }
 
+  // Bedingungen einmal auswerten und die tatsächlich verwendeten Werte mitführen.
+  *bedingungAuswerten(e, zeile) {
+    if (e.k === "bin" && (e.op === "&&" || e.op === "||")) {
+      const links = yield* this.bedingungAuswerten(e.l, zeile);
+      const kurz = e.op === "&&" ? !links.ergebnis : links.ergebnis;
+      const rechts = kurz ? null : yield* this.bedingungAuswerten(e.r, zeile);
+      return {
+        ergebnis: kurz ? links.ergebnis : rechts.ergebnis,
+        ausdruck: "(" + links.ausdruck + ") " + e.op + " " + (rechts ? "(" + rechts.ausdruck + ")" : "…"),
+      };
+    }
+    if (e.k === "bin" && ["<", "<=", ">", ">=", "==", "!="].includes(e.op)) {
+      const links = yield* this.wertG(e.l);
+      const rechts = yield* this.wertG(e.r);
+      const wert = this.rechne(e.op, links, rechts, e.zeile);
+      return {
+        ergebnis: this.wahr(wert, zeile),
+        ausdruck: anzeigeWert(links) + " " + e.op + " " + anzeigeWert(rechts),
+      };
+    }
+    const wert = yield* this.wertG(e);
+    return { ergebnis: this.wahr(wert, zeile), ausdruck: anzeigeWert(wert) };
+  }
+
   // --- Ausdrücke mit eigenen Funktionsaufrufen (Generator) ----------------------
   *wertG(e) {
     if (!e.ruf) {
@@ -2142,8 +2166,9 @@ class CppMaschine {
         }
         return undefined;
       case "if": {
-        yield { zeile: a.zeile, art: "if" };
-        const b = this.wahr(yield* this.wertG(a.bed), a.zeile);
+        const bed = yield* this.bedingungAuswerten(a.bed, a.zeile);
+        const b = bed.ergebnis;
+        yield { zeile: a.zeile, art: "if", ergebnis: b, vergleich: bed.ausdruck };
         if (b) {
           return yield* this.rumpf(a.dann);
         }
@@ -2154,8 +2179,10 @@ class CppMaschine {
       }
       case "while":
         for (;;) {
-          yield { zeile: a.zeile, art: "bed" };
-          if (!this.wahr(yield* this.wertG(a.bed), a.zeile)) {
+          const bed = yield* this.bedingungAuswerten(a.bed, a.zeile);
+          const b = bed.ergebnis;
+          yield { zeile: a.zeile, art: "bed", ergebnis: b, vergleich: bed.ausdruck };
+          if (!b) {
             return undefined;
           }
           const sig = yield* this.rumpf(a.rumpf);
@@ -2175,8 +2202,10 @@ class CppMaschine {
           if (sig && sig.sig === "return") {
             return sig;
           }
-          yield { zeile: a.zeileEnde, art: "bed" };
-          if (!this.wahr(yield* this.wertG(a.bed), a.zeileEnde)) {
+          const bed = yield* this.bedingungAuswerten(a.bed, a.zeileEnde);
+          const b = bed.ergebnis;
+          yield { zeile: a.zeileEnde, art: "bed", ergebnis: b, vergleich: bed.ausdruck };
+          if (!b) {
             return undefined;
           }
         }
@@ -2203,7 +2232,10 @@ class CppMaschine {
               }
             }
             erster = false;
-            if (a.bed && !this.wahr(yield* this.wertG(a.bed), a.zeile)) {
+            const bed = a.bed ? yield* this.bedingungAuswerten(a.bed, a.zeile) : { ergebnis: true, ausdruck: "true" };
+            const b = bed.ergebnis;
+            yield { zeile: a.zeile, art: "for-bedingung", ergebnis: b, vergleich: bed.ausdruck };
+            if (!b) {
               return undefined;
             }
             const sig = yield* this.rumpf(a.rumpf);
@@ -2227,8 +2259,10 @@ class CppMaschine {
         r.bereiche.push([]);
         try {
           const v = this.anlegen(a.name, a.typ, undefined, false, a.zeile);
-          for (let i = 0; i < q.v.length; i++) {
-            yield { zeile: a.zeile, art: "bed" };
+          for (let i = 0; ; i++) {
+            const b = i < q.v.length;
+            yield { zeile: a.zeile, art: "bed", ergebnis: b, vergleich: i + " < " + q.v.length };
+            if (!b) break;
             if (q.v[i] === undefined) {
               throw new CppFehler(`Element ${i} des Arrays hat noch keinen Wert (nicht initialisiert).`, a.zeile, "init");
             }
@@ -2241,7 +2275,6 @@ class CppMaschine {
               return sig;
             }
           }
-          yield { zeile: a.zeile, art: "bed" };
         } finally {
           r.bereiche.pop();
         }
@@ -2523,7 +2556,7 @@ class CppLauf {
     }
     const bild = this.m.bild();
     this.zellen += bildZellen(bild) + 1;
-    this.schritte.push({ zeile: s.zeile, art: s.art, text: s.text || "", bild, konsole: this.konsoleStand() });
+    this.schritte.push({ zeile: s.zeile, art: s.art, text: s.text || "", ergebnis: s.ergebnis, vergleich: s.vergleich, bild, konsole: this.konsoleStand() });
   }
 
   // bis zu n Schritte ausführen; true, wenn fertig

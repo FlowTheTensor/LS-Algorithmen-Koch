@@ -417,6 +417,46 @@ div.ui.laboreditor:focus-within {
   padding-right: calc(15em + 0.8em);
 }
 
+/* Ergebnis der gerade ausgewerteten Bedingung */
+.le-bedingung {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: var(--le-scrollbar-unten, 0px);
+  right: var(--le-scrollbar, 0px);
+  width: 20em;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+  background: var(--surface);
+}
+
+.le-mit-bedingung .le-bedingung { display: block; }
+.le-mit-werten .le-bedingung { right: calc(15em + var(--le-scrollbar, 0px)); }
+
+.le-bedingung-wert {
+  box-sizing: border-box;
+  position: absolute;
+  left: 0.25em;
+  right: 0.25em;
+  display: block;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.le-bedingung-wert.le-wahr { color: #17613a; background: #d9f0e2; }
+.le-bedingung-wert.le-falsch { color: #971b30; background: #f9dce2; }
+.le-mit-bedingung textarea.le-text { padding-right: calc(20em + 0.8em); }
+.le-mit-werten.le-mit-bedingung textarea.le-text { padding-right: calc(35em + 0.8em); }
+
 .le-werte-innen {
   position: absolute;
   top: 0;
@@ -502,6 +542,14 @@ div.ui.laboreditor:focus-within {
 
 .le-mit-werten .le-marken {
   right: calc(15em + var(--le-scrollbar, 0px));
+}
+
+.le-mit-bedingung .le-marken {
+  right: calc(20em + var(--le-scrollbar, 0px));
+}
+
+.le-mit-werten.le-mit-bedingung .le-marken {
+  right: calc(35em + var(--le-scrollbar, 0px));
 }
 
 .le-balken {
