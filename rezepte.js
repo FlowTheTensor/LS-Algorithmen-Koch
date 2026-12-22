@@ -528,7 +528,7 @@ function warteAktion(arg) {
       n = werte(arg, z);
     } catch (e) {
       if (arg === "minuten") {
-        throw new KochFehler("Der große Roboter kennt „minuten“ nicht – die Variable stand nur auf dem Notizblock des kleinen Roboters (Funktion) und ist nach return weggeworfen. Zurück kommt nur der Zettel mit dem Rückgabewert, gespeichert in backzeit.");
+        throw new KochFehler("Der große Roboter kennt „minuten“ nicht – die Variable stand nur auf dem Zettel des kleinen Roboters (Funktion) und ist nach return weggeworfen. Zurück kommt nur der Zettel mit dem Rückgabewert, gespeichert in backzeit.");
       }
       throw e;
     }
@@ -547,7 +547,7 @@ const REZEPT_FUNKTION = {
   untertitel: "Stufe 5 · Funktionen: Wertübergabe, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
     "Der große Roboter (Hauptprogramm) fragt den Gast: 1 = normal, 2 = mit extra Käse, und schiebt die Pizza in den Ofen. Wie lange sie backen muss, rechnet der kleine Roboter aus (Funktion backzeitBerechnen): Er bekommt einen Zettel mit der Auswahl, rechnet 10 Minuten, bei extra Käse 1 Minute mehr, und reicht einen Zettel mit dem Ergebnis zurück. Der große Roboter wartet genau so lange.",
-  tipp: "Der kleine Roboter fasst die Pizza nie an – er bekommt nur eine Kopie der Zahl (auswahl → belag) und gibt eine Zahl zurück (return minuten → backzeit). Sein Notizblock mit belag und minuten wird nach return weggeworfen.",
+  tipp: "Jeder Roboter hat seinen eigenen Zettel. Der große sagt dem kleinen nur die Zahl – der kleine schreibt sie als belag auf seinen Zettel (Kopie, call by value). Am Ende sagt er die Backzeit zurück, der große schreibt sie als backzeit auf seinen Zettel. Der Zettel des kleinen wird nach return weggeworfen.",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
     { id: "ruf", label: "Aufruf", optionen: RUF_OPT.map((r) => aufrufText({ name: "backzeitBerechnen", args: r.args, ziel: r.ziel }, PFEIL)) },
@@ -579,10 +579,13 @@ const REZEPT_FUNKTION = {
       funktionen: [{ name: "backzeitBerechnen", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
       haupt: [
         zuw("backzeit", 0, true),
-        aus('"1 = normal / 2 = mit extra Käse"'),
-        ein("auswahl", "Gast", (z, t) => {
-          z.k.ofen.extra = t === 2;
-        }, "int"),
+        Object.assign(aus('"1 = normal / 2 = mit extra Käse"'), { station: "teller" }),
+        Object.assign(
+          ein("auswahl", "Gast", (z, t) => {
+            z.k.ofen.extra = t === 2;
+          }, "int"),
+          { station: "teller" }
+        ),
         aktion("Pizza in den Ofen (250 °C)", "pizzaEinschieben();", '"Pizza_einschieben"();', "ofen", (z) => {
           z.k.ofen.pizza = true;
           z.k.ofen.temp = 250;

@@ -851,13 +851,7 @@ function zeichneKueche() {
   pop();
   if (k.helfer) {
     zeichneHelfer(x0 + 56, boden - 2, z, true);
-  }
-  if (k.helfer && k.helfer.zettel !== null && !(z && z.rahmen.length)) {
-    if (k.helfer.gespeichert) {
-      zeichneZettel(roboterX + 34, boden - 86, `${k.helfer.zettel}`, "backzeit");
-    } else {
-      zeichneZettel(x0 + 118, boden - 22, `${k.helfer.zettel}`, "verloren!");
-    }
+    zeichneHelferDialog(x0 + 56, roboterX, boden, z, k);
   }
   zeichneSprechblase(boden);
 }
@@ -1073,9 +1067,9 @@ function zeichneHelfer(x, yBoden, z, nurBlock) {
   if (!r) {
     return;
   }
-  // Notizblock: existiert nur, solange die Funktion läuft
+  // eigener Zettel des kleinen Roboters: existiert nur, solange die Funktion läuft
   const namen = Object.keys(r.vars);
-  const bw = 132;
+  const bw = 114;
   const bh = 26 + namen.length * 16;
   const bx = x - 38;
   const by = yBoden - 70 - bh;
@@ -1090,7 +1084,7 @@ function zeichneHelfer(x, yBoden, z, nurBlock) {
   textFont(SCHRIFT);
   textSize(10);
   textAlign(LEFT, TOP);
-  text(`Notizblock ${r.name}()`, bx + 6, by + 9);
+  text(`Zettel kleiner Roboter`, bx + 6, by + 9);
   textFont(MONO);
   textSize(12);
   namen.forEach((n, i) => {
@@ -1099,28 +1093,79 @@ function zeichneHelfer(x, yBoden, z, nurBlock) {
   });
 }
 
-// kleiner Zettel mit einer Zahl (zurückgegebener Wert)
-function zeichneZettel(x, y, wert, label) {
-  push();
-  translate(x, y);
-  rotate(-0.08);
+// Zettel des großen Roboters (Variablen des Hauptprogramms) und was die beiden
+// Roboter beim Aufruf und bei der Rückgabe einander sagen
+function zeichneHelferDialog(hx, rx, boden, z, k) {
+  if (!z) {
+    return;
+  }
+  const namen = Object.keys(z.vars).filter((n) => n !== "backzeit" || Object.keys(z.vars).includes("auswahl"));
+  if (namen.includes("auswahl")) {
+    const bw = 136;
+    const bh = 26 + namen.length * 16;
+    const bx = Math.min(rx - bw / 2, P_KUECHE.x + P_KUECHE.w - bw - 16);
+    const by = boden - 128 - bh;
+    stroke(...FARBE.linie);
+    strokeWeight(1);
+    fill(255, 255, 255);
+    rect(bx, by, bw, bh, 3);
+    noStroke();
+    fill(...FARBE.grau);
+    rect(bx, by, bw, 5, 3, 3, 0, 0);
+    fill(...FARBE.text);
+    textFont(SCHRIFT);
+    textSize(10);
+    textAlign(LEFT, TOP);
+    text("Zettel großer Roboter", bx + 6, by + 9);
+    textFont(MONO);
+    textSize(12);
+    ["auswahl", "backzeit"].filter((n) => namen.includes(n)).forEach((n, i) => {
+      text(`${n} = ${wertText(z.vars[n])}`, bx + 8, by + 26 + i * 16);
+    });
+  }
+  const s = lauf && !lauf.fehler ? lauf.letzter : null;
+  if (!s || !s.knoten || s.knoten.t !== "aufruf") {
+    return;
+  }
+  if (s.aufruf) {
+    // große Roboter sagt die Zahl – der kleine schreibt sie auf seinen eigenen Zettel
+    const r = z.rahmen[z.rahmen.length - 1];
+    const w = r ? r.vars[Object.keys(r.vars)[0]] : "";
+    zeichneRuf(rx - 22, boden - 100, `„${wertText(w)}“`, false);
+  } else if (k.helfer.zettel !== null) {
+    zeichneRuf(hx + 20, boden - 66, `„${wertText(k.helfer.zettel)}“`, true);
+    if (!k.helfer.gespeichert) {
+      fill(...FARBE.akzent);
+      noStroke();
+      textFont(SCHRIFT);
+      textSize(10);
+      textAlign(CENTER, TOP);
+      text("nicht aufgeschrieben", hx + 68, boden - 40);
+      text("– verloren!", hx + 68, boden - 26);
+    }
+  }
+}
+
+// kleine Sprechblase: links = Spitze zeigt nach links unten
+function zeichneRuf(x, y, txt, nachRechts) {
+  textFont(MONO);
+  textSize(14);
+  const w = textWidth(txt) + 18;
+  const bx = nachRechts ? x : x - w;
   stroke(...FARBE.linie);
   strokeWeight(1);
-  fill(255, 248, 196);
-  rect(-16, -12, 32, 24, 2);
+  fill(255);
+  rect(bx, y - 14, w, 26, 8);
   noStroke();
+  fill(255);
+  if (nachRechts) {
+    triangle(bx + 6, y + 8, bx + 16, y + 11, bx - 4, y + 22);
+  } else {
+    triangle(bx + w - 6, y + 8, bx + w - 16, y + 11, bx + w + 4, y + 22);
+  }
   fill(...FARBE.text);
-  textFont(MONO);
-  textSize(13);
   textAlign(CENTER, CENTER);
-  text(wert, 0, 0);
-  pop();
-  fill(...(label === "verloren!" ? FARBE.akzent : FARBE.grau));
-  noStroke();
-  textFont(SCHRIFT);
-  textSize(10);
-  textAlign(CENTER, TOP);
-  text(label, x, y + 14);
+  text(txt, bx + w / 2, y - 1);
 }
 
 // Pizza von schräg oben; extra = mit extra Käse (mehr und größere Käseflecken)

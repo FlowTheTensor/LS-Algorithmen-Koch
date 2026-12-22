@@ -133,7 +133,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
 | 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 5 | Funktionen | Großer und kleiner Roboter | Küchenchef | großer Roboter = Hauptprogramm (Pizza, Ofen, Warten), kleiner Roboter = Funktion `backzeitBerechnen(belag)`: er bekommt nur einen Zettel mit der Zahl `auswahl` (1 = normal, 2 = mit extra Käse), rechnet auf seinem Notizblock (lokale Variablen) 10 Minuten bzw. bei extra Käse 1 Minute mehr und reicht das Ergebnis als Zettel zurück – genau ein Aufruf, nur Werte, keine Objekte |
+| 5 | Funktionen | Großer und kleiner Roboter | Küchenchef | großer Roboter = Hauptprogramm (Pizza, Ofen, Warten), kleiner Roboter = Funktion `backzeitBerechnen(belag)`: der große bekommt am Teller vom Gast seinen Zettel (`auswahl`: 1 = normal, 2 = mit extra Käse), sagt dem kleinen die Zahl; der kleine legt einen eigenen Zettel an (`belag`, `minuten` – call by value), rechnet 10 Minuten bzw. bei extra Käse 1 Minute mehr und sagt die Backzeit zurück, die der große als `backzeit` auf seinen Zettel schreibt – genau ein Aufruf, nur Werte, keine Objekte |
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
@@ -147,7 +147,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` gibt beiden Pizzen die falsche Zeit; `auswahl == 2` beim kleinen Roboter: die Variable gehört dem großen Roboter (Hauptprogramm); Aufruf ohne `backzeit ←`: der Zettel fällt auf den Boden, gewartet wird 0 Minuten; `backzeitBerechnen(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` stand nur auf dem Notizblock und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
+| 5 | Bedingung, Aufruf, Warten | `belag == 2` ist richtig; `belag == 1` gibt beiden Pizzen die falsche Zeit; `auswahl == 2` beim kleinen Roboter: die Variable gehört dem großen Roboter (Hauptprogramm); Aufruf ohne `backzeit ←`: der große schreibt die gesagte Backzeit nicht auf, gewartet wird 0 Minuten; `backzeitBerechnen(belag)` im Hauptprogramm kennt `belag` nicht; `warten(minuten)`: `minuten` stand nur auf dem Zettel des kleinen Roboters und ist nach `return` weg; `warten(10)` klappt nur ohne extra Käse |
 
 ## Funktionsprüfung mit Testfällen
 
