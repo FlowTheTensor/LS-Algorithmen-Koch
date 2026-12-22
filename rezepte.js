@@ -534,7 +534,6 @@ const REZEPT_ARRAY = {
         ein("plaetze", "Platzsensoren", null, "int[8]"),
         zuw("essen", 0, true),
         schleife,
-        aus("essen"),
       ],
     };
   },

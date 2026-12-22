@@ -1172,6 +1172,25 @@ function zeichnePlaetze(x0, boden, z, k) {
   textSize(11);
   textAlign(LEFT, TOP);
   text("plaetze[8] → Laborserver (Platzsensoren: 1 = belegt, 0 = frei)", x0 + 24, boden - 232);
+  // Anzeige über den Gästen: aktueller Inhalt der Variablen essen
+  const essen = z && typeof z.vars.essen === "number" ? z.vars.essen : null;
+  const aw = 230;
+  const ax = x0 + 310 - aw / 2;
+  const ay = boden - 290;
+  fill(30, 30, 34);
+  rect(ax, ay, aw, 40, 6);
+  fill(150, 220, 170);
+  textFont(SCHRIFT);
+  textSize(15);
+  textAlign(LEFT, CENTER);
+  text("Anzahl Essen:", ax + 14, ay + 20);
+  textFont(MONO);
+  textSize(22);
+  textStyle(BOLD);
+  fill(120, 255, 150);
+  textAlign(RIGHT, CENTER);
+  text(essen === null ? "–" : String(essen), ax + aw - 16, ay + 21);
+  textStyle(NORMAL);
 }
 
 // Ofen-Messwerte (Stufe 4): Anzeige der 6 Werte als Balken, Index i und hoechstwert
