@@ -139,6 +139,11 @@ function laborEditorAndocken() {
   const fenster = laborEditorFenster;
   if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
   laborFensterSteuerung = null;
+  if (ui.lFensterKonsole) {
+    ui.lFensterKonsole.remove();
+    ui.lFensterKonsole = null;
+  }
+  ui.lWerte.elt.parentElement.classList.remove("le-fensterkonsole");
   if (labor.lauf && labor.lauf.wartet) {
     labor.lauf = null;
     labor.auto = false;
@@ -228,6 +233,7 @@ function laborEditorAbdocken() {
   steuerung.appendChild(status);
   const konsole = doc.createElement("section");
   konsole.className = "editor-fenster-konsole";
+  ui.lFensterKonsole = konsole;
   const ausgabe = doc.createElement("pre");
   ausgabe.className = "editor-fenster-ausgabe";
   ausgabe.setAttribute("aria-label", "Konsolenausgabe");
@@ -257,6 +263,8 @@ function laborEditorAbdocken() {
     if (labor.lauf.wartet) eingabe.focus();
   });
   konsole.append(ausgabe, formular);
+  ui.lWerte.elt.parentElement.classList.add("le-fensterkonsole");
+  ui.lWerte.elt.prepend(konsole);
   laborFensterSteuerung = { anfang, zurueck, weiter, ende, auto, regler, status, ausgabe, eingabe, senden, timer: null, konsolenStand: null };
   // Das Hauptfenster kann im Hintergrund seine Bildanimation anhalten.
   laborFensterSteuerung.timer = fenster.setInterval(() => {
@@ -287,7 +295,8 @@ function laborEditorAbdocken() {
     laborFensterAktualisieren();
   });
   steuerung.title = "Pfeiltasten für Schritte außerhalb des Editors. Im Editor: Alt+Pfeil für Schritte, Strg+Leertaste für Wiedergabe.";
-  doc.body.replaceChildren(leiste, konsole, ui.lBox.elt, steuerung);
+  doc.body.replaceChildren(leiste, ui.lBox.elt, steuerung);
+  laborEditorScroll();
   laborFensterAktualisieren();
   const beimSchliessen = () => {
     if (laborEditorFenster === fenster) laborEditorAndocken();
@@ -313,6 +322,10 @@ function laborFensterAktualisieren() {
   const lauf = labor.lauf;
   const stand = lauf && !labor.geaendert ? lauf.schritte[labor.schritt] : null;
   const eingabeJetzt = !!(lauf && lauf.wartet && stand && stand.art === "warte" && !labor.geaendert);
+  if (ui.lFensterKonsole) {
+    ui.lFensterKonsole.classList.toggle("wartet", eingabeJetzt);
+    ui.lFensterKonsole.style.transform = `translateY(${eingabeJetzt ? 0 : -ui.lEditor.elt.scrollTop}px)`;
+  }
   s.eingabe.disabled = s.senden.disabled = !eingabeJetzt;
   s.eingabe.placeholder = eingabeJetzt ? "Wert für cin eingeben …" : "Warten auf cin …";
   const ende = !!(stand && labor.schritt >= laborSchritte() - 1 && lauf.fertig);
@@ -451,6 +464,7 @@ function erstelleLaborUi() {
   // Auch über der Zeilennummernspalte lässt sich der Editor scrollen.
   ui.lBox.elt.addEventListener("wheel", (ev) => {
     const ta = ui.lEditor.elt;
+    if (!ev.ctrlKey && ev.target.closest(".editor-fenster-konsole")) return;
     if (ev.ctrlKey) {
       ev.preventDefault();
       const jetzt = performance.now();
@@ -738,6 +752,9 @@ function laborKlammerMarkieren(punkt) {
 
 function laborEditorScroll() {
   const y = ui.lEditor.elt.scrollTop;
+  if (ui.lFensterKonsole) {
+    ui.lFensterKonsole.style.transform = `translateY(${ui.lFensterKonsole.classList.contains("wartet") ? 0 : -y}px)`;
+  }
   ui.lRinneInnen.elt.style.transform = `translateY(${-y}px)`;
   ui.lMarken.elt.style.transform = `translateY(${-y}px)`;
   ui.lWerteInnen.elt.style.transform = `translateY(${-y}px)`;

@@ -509,7 +509,7 @@ div.ui.laboreditor:focus-within {
   border-radius: 0.4em;
   background: var(--surface-2);
   color: var(--ink);
-  font-size: 0.76em;
+  font-size: 0.95em;
   line-height: 1;
   overflow: hidden;
 }
@@ -732,25 +732,35 @@ html.editor-fenster body {
 }
 
 .editor-fenster-konsole {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11.5em;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: #1d1d1c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: auto;
+  z-index: 4;
 }
 
 .editor-fenster-ausgabe {
-  box-sizing: content-box;
-  height: 100px;
-  line-height: 20px;
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  padding: 6px 10px;
+  padding: 2px 6px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border-radius: 6px;
   background: #1d1d1c;
   color: #ece8e0;
-  font: 14px/20px "JetBrains Mono", Consolas, monospace;
+  font: 0.9em/1.35 "JetBrains Mono", Consolas, monospace;
 }
 
 .editor-fenster-cin-wert {
@@ -758,9 +768,13 @@ html.editor-fenster body {
 }
 
 .editor-fenster-eingabe {
+  display: none;
+  gap: 4px;
+  margin: 2px 0 0;
+}
+
+.editor-fenster-konsole.wartet .editor-fenster-eingabe {
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
 }
 
 .editor-fenster-eingabe input {
@@ -775,12 +789,54 @@ html.editor-fenster body {
 }
 
 .editor-fenster-eingabe button {
-  padding: 5px 10px;
+  padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
+}
+
+/* Im eigenen Fenster bilden Konsole und Variablen eine gemeinsame Randspalte. */
+.editor-fenster .le-flaeche {
+  --le-seitenbreite: 20em;
+}
+
+.editor-fenster .le-fensterkonsole .le-werte {
+  display: block;
+  width: var(--le-seitenbreite);
+}
+
+.editor-fenster .le-fensterkonsole textarea.le-text {
+  line-height: 2.2;
+  padding-right: calc(var(--le-seitenbreite) + 0.8em);
+}
+
+.editor-fenster .le-rinne-innen {
+  line-height: 2.2;
+}
+
+.editor-fenster .le-wert-karte {
+  font-size: 1.1em;
+  height: 94%;
+  padding: 0 0.45em;
+  gap: 0.4em;
+}
+
+.editor-fenster .le-fensterkonsole .le-bedingung {
+  right: calc(var(--le-seitenbreite) + var(--le-scrollbar, 0px));
+}
+
+.editor-fenster .le-fensterkonsole .le-marken {
+  right: calc(var(--le-seitenbreite) + var(--le-scrollbar, 0px));
+}
+
+.editor-fenster .le-fensterkonsole.le-mit-bedingung .le-marken {
+  right: calc(var(--le-seitenbreite) + 20em + var(--le-scrollbar, 0px));
+}
+
+.editor-fenster .le-fensterkonsole.le-mit-bedingung textarea.le-text {
+  padding-right: calc(var(--le-seitenbreite) + 20em + 0.8em);
 }
 
 /* Aufgabenauswahl in der Leiste */
