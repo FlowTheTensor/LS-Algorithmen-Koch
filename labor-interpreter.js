@@ -2162,6 +2162,9 @@ class CppMaschine {
         yield { zeile: a.zeile, art: "cin" };
         for (const z of a.ziele) {
           const o = this.ort(z);
+          while (this.interaktiv && this.eingabePos >= this.eingabe.length) {
+            yield { zeile: a.zeile, art: "warte", text: "cin wartet auf eine Eingabe" };
+          }
           o.schreibe(this.lies(o.typ, a.zeile));
         }
         return undefined;
@@ -2518,6 +2521,8 @@ class CppLauf {
     this.aufzeichnungMax = (optionen && optionen.aufzeichnungMax) || CPP_AUFZEICHNUNG_MAX;
     this.schritteMax = (optionen && optionen.schritteMax) || CPP_SCHRITTE_MAX;
     this.ohneBild = !!(optionen && optionen.ohneBild);
+    this.interaktiv = !!(optionen && optionen.interaktiv);
+    this.wartet = false;
     this.zellen = 0;
     this.gekuerzt = false; // Aufzeichnung vor dem Programmende abgebrochen
     try {
@@ -2529,6 +2534,7 @@ class CppLauf {
       return;
     }
     this.m = new CppMaschine(this.prog, eingabeText);
+    this.m.interaktiv = this.interaktiv;
     this.gen = this.m.start();
   }
 
@@ -2564,6 +2570,7 @@ class CppLauf {
     if (this.fertig) {
       return true;
     }
+    if (this.wartet) return false;
     try {
       for (let i = 0; i < n; i++) {
         const r = this.gen.next();
@@ -2574,6 +2581,10 @@ class CppLauf {
         }
         this.anzahl++;
         this.merke(r.value);
+        if (r.value.art === "warte") {
+          this.wartet = true;
+          return false;
+        }
         if (this.anzahl > this.schritteMax) {
           throw new CppFehler(`Nach ${this.schritteMax.toLocaleString("de-DE")} Schritten noch nicht fertig – vermutlich eine Endlosschleife.`, r.value.zeile, "endlos");
         }
@@ -2592,6 +2603,14 @@ class CppLauf {
       return true;
     }
     return false;
+  }
+
+  eingabeHinzufuegen(text) {
+    const werte = String(text).trim().split(/\s+/).filter(Boolean);
+    if (!this.wartet || !werte.length) return false;
+    this.m.eingabe.push(...werte);
+    this.wartet = false;
+    return true;
   }
 
   // gesamte Programmausgabe (nur cout)

@@ -74,6 +74,7 @@ function laborVerlaufBild() {
 }
 
 function laborVerlaufStart() {
+  laborKlammerHoverEnde();
   laborVerlauf.eintraege = [laborVerlaufBild()];
   laborVerlauf.index = 0;
   laborVerlauf.gruppe = null;
@@ -138,6 +139,11 @@ function laborEditorAndocken() {
   const fenster = laborEditorFenster;
   if (laborFensterSteuerung && fenster) fenster.clearInterval(laborFensterSteuerung.timer);
   laborFensterSteuerung = null;
+  if (labor.lauf && labor.lauf.wartet) {
+    labor.lauf = null;
+    labor.auto = false;
+    labor.schritt = 0;
+  }
   if (laborSchriftAnzeige) laborSchriftAnzeige.remove();
   laborSchriftAnzeige = null;
   laborEditorFenster = null;
@@ -145,6 +151,7 @@ function laborEditorAndocken() {
     laborEditorEltern.appendChild(ui.lBox.elt);
   }
   laborEditorEltern = null;
+  laborKlammerHoverEnde();
   laborVorschlagSchliessen();
   labor.anzeige = "";
   if (ui.lAbdocken) beschrifte(ui.lAbdocken, "↗ Abdocken");
@@ -162,6 +169,7 @@ function laborEditorAbdocken() {
     return;
   }
   laborEditorFenster = fenster;
+  laborKlammerHoverEnde();
   laborVorschlagSchliessen();
   laborEditorEltern = ui.lBox.elt.parentNode;
   beschrifte(ui.lAbdocken, "↙ Andocken");
@@ -218,7 +226,38 @@ function laborEditorAbdocken() {
   status.className = "editor-fenster-status";
   status.setAttribute("aria-live", "off");
   steuerung.appendChild(status);
-  laborFensterSteuerung = { anfang, zurueck, weiter, ende, auto, regler, status, timer: null };
+  const konsole = doc.createElement("section");
+  konsole.className = "editor-fenster-konsole";
+  const ausgabe = doc.createElement("pre");
+  ausgabe.className = "editor-fenster-ausgabe";
+  ausgabe.setAttribute("aria-label", "Konsolenausgabe");
+  ausgabe.textContent = "(Ausgabe des Programms)";
+  const formular = doc.createElement("form");
+  formular.className = "editor-fenster-eingabe";
+  const eingabe = doc.createElement("input");
+  eingabe.type = "text";
+  eingabe.autocomplete = "off";
+  eingabe.placeholder = "Warten auf cin …";
+  eingabe.setAttribute("aria-label", "Eingabe für cin");
+  eingabe.disabled = true;
+  const senden = doc.createElement("button");
+  senden.type = "submit";
+  senden.textContent = "Eingabe ↵";
+  senden.disabled = true;
+  formular.append(eingabe, senden);
+  formular.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!labor.lauf || !labor.lauf.eingabeHinzufuegen(eingabe.value)) return;
+    eingabe.value = "";
+    const vorher = labor.schritt;
+    labor.lauf.weiter(20000);
+    labor.schritt = labor.lauf.wartet ? laborSchritte() - 1 : Math.min(vorher + 1, laborSchritte() - 1);
+    labor.anzeige = "";
+    laborFensterAktualisieren();
+    if (labor.lauf.wartet) eingabe.focus();
+  });
+  konsole.append(ausgabe, formular);
+  laborFensterSteuerung = { anfang, zurueck, weiter, ende, auto, regler, status, ausgabe, eingabe, senden, timer: null, konsolenStand: null };
   // Das Hauptfenster kann im Hintergrund seine Bildanimation anhalten.
   laborFensterSteuerung.timer = fenster.setInterval(() => {
     if (performance.now() - laborLetzteLogik > 120 && modus === "labor") laborLogik();
@@ -248,7 +287,7 @@ function laborEditorAbdocken() {
     laborFensterAktualisieren();
   });
   steuerung.title = "Pfeiltasten für Schritte außerhalb des Editors. Im Editor: Alt+Pfeil für Schritte, Strg+Leertaste für Wiedergabe.";
-  doc.body.replaceChildren(leiste, ui.lBox.elt, steuerung);
+  doc.body.replaceChildren(leiste, konsole, ui.lBox.elt, steuerung);
   laborFensterAktualisieren();
   const beimSchliessen = () => {
     if (laborEditorFenster === fenster) laborEditorAndocken();
@@ -269,8 +308,29 @@ function laborFensterAktualisieren() {
   s.regler.max = String(Math.max(0, n - 1));
   s.regler.value = String(labor.schritt);
   s.auto.textContent = labor.auto ? "■" : "▶▶";
-  const text = labor.geaendert ? "Code geändert · neu ausführen" : hat ? `Schritt ${labor.schritt + 1} / ${n}` : "Noch nicht ausgeführt";
+  const text = labor.geaendert ? "Code geändert · neu ausführen" : labor.lauf && labor.lauf.wartet ? "Wartet auf cin" : hat ? `Schritt ${labor.schritt + 1} / ${n}` : "Noch nicht ausgeführt";
   if (s.status.textContent !== text) s.status.textContent = text;
+  const lauf = labor.lauf;
+  const stand = lauf && !labor.geaendert ? lauf.schritte[labor.schritt] : null;
+  const eingabeJetzt = !!(lauf && lauf.wartet && stand && stand.art === "warte" && !labor.geaendert);
+  s.eingabe.disabled = s.senden.disabled = !eingabeJetzt;
+  s.eingabe.placeholder = eingabeJetzt ? "Wert für cin eingeben …" : "Warten auf cin …";
+  const ende = !!(stand && labor.schritt >= laborSchritte() - 1 && lauf.fertig);
+  const signatur = `${stand ? labor.schritt : -1}|${ende}|${stand ? stand.konsole.n : 0}|${stand ? stand.konsole.len : 0}`;
+  if (signatur !== s.konsolenStand || s.konsolenLauf !== lauf) {
+    s.konsolenStand = signatur;
+    s.konsolenLauf = lauf;
+    const segmente = stand ? (ende ? lauf.konsole() : lauf.konsoleBei(stand.konsole)) : [];
+    s.ausgabe.replaceChildren();
+    if (!segmente.length) s.ausgabe.textContent = "(Ausgabe des Programms)";
+    for (const seg of segmente) {
+      const teil = s.ausgabe.ownerDocument.createElement("span");
+      if (seg.ein) teil.className = "editor-fenster-cin-wert";
+      teil.textContent = seg.text;
+      s.ausgabe.appendChild(teil);
+    }
+    s.ausgabe.scrollTop = s.ausgabe.scrollHeight;
+  }
 }
 
 window.addEventListener("pagehide", () => {
@@ -353,6 +413,8 @@ function erstelleLaborUi() {
   ui.lRinneInnen = createDiv("").addClass("le-rinne-innen").parent(ui.lRinne);
   const flaeche = createDiv("").addClass("le-flaeche").parent(ui.lBox);
   ui.lMarken = createDiv("").addClass("le-marken").parent(flaeche);
+  ui.lKlammern = createDiv("").addClass("le-klammer-marken").parent(flaeche);
+  ui.lKlammern.elt.setAttribute("aria-hidden", "true");
   ui.lBedingung = createDiv("").addClass("le-bedingung").parent(flaeche);
   ui.lBedingungInnen = createSpan("").addClass("le-bedingung-wert").parent(ui.lBedingung);
   ui.lBedingungInnen.elt.setAttribute("role", "status");
@@ -370,6 +432,7 @@ function erstelleLaborUi() {
     } else laborVerlaufMerken();
   });
   ui.lEditor.elt.addEventListener("input", laborVerlaufErfassen);
+  ui.lEditor.elt.addEventListener("input", laborKlammerHoverEnde);
   ui.lEditor.elt.addEventListener("input", laborCodeGeaendert);
   ui.lEditor.elt.addEventListener("input", (ev) => {
     if (!ev.isComposing) laborVorschlaegeAnzeigen();
@@ -378,10 +441,13 @@ function erstelleLaborUi() {
   ui.lEditor.elt.addEventListener("blur", laborVorschlagSchliessen);
   ui.lEditor.elt.addEventListener("click", laborVorschlagSchliessen);
   ui.lEditor.elt.addEventListener("scroll", () => {
+    laborKlammerHoverEnde();
     laborVorschlagSchliessen();
     laborEditorScroll();
   });
   ui.lEditor.elt.addEventListener("keydown", laborEditorTaste);
+  ui.lEditor.elt.addEventListener("pointermove", laborKlammerHover);
+  ui.lEditor.elt.addEventListener("pointerleave", laborKlammerHoverEnde);
   // Auch über der Zeilennummernspalte lässt sich der Editor scrollen.
   ui.lBox.elt.addEventListener("wheel", (ev) => {
     const ta = ui.lEditor.elt;
@@ -468,6 +534,7 @@ function laborGespeicherteSchrift() {
 
 // Schriftgröße des Editors (Randspalte, Markierungen und Text wachsen mit)
 function laborSchrift(f) {
+  laborKlammerHoverEnde();
   labor.schrift = Math.round(constrain(f, LABOR_SCHRIFT_MIN, LABOR_SCHRIFT_MAX) * 10) / 10;
   ui.lBox.elt.style.setProperty("--ed", String(labor.schrift));
   try {
@@ -540,6 +607,133 @@ function laborCodeGeaendert() {
   labor.auto = false;
   labor.anzeige = "";
   laborSpeichern();
+}
+
+// Klammerpaare für den Mauszeiger, einschließlich verschachtelter Blöcke.
+let laborKlammerStand = { text: null, paare: null, spiegel: null, punkt: null, frame: false };
+
+function laborKlammerPaare(text) {
+  const paare = new Map(), stapel = [];
+  const zu = { ")": "(", "]": "[", "}": "{" };
+  let zustand = "code";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (zustand === "zeile") {
+      if (c === "\n") zustand = "code";
+    } else if (zustand === "block") {
+      if (c === "*" && n === "/") { zustand = "code"; i++; }
+    } else if (zustand === '"' || zustand === "'") {
+      if (c === "\\") i++;
+      else if (c === zustand || c === "\n") zustand = "code";
+    } else if (c === "/" && n === "/") {
+      zustand = "zeile"; i++;
+    } else if (c === "/" && n === "*") {
+      zustand = "block"; i++;
+    } else if (c === '"' || c === "'") {
+      zustand = c;
+    } else if ("([{".includes(c)) {
+      stapel.push({ c, i, tiefe: stapel.length });
+    } else if (zu[c]) {
+      const offen = stapel[stapel.length - 1];
+      if (offen && offen.c === zu[c]) {
+        stapel.pop();
+        paare.set(offen.i, { partner: i, tiefe: offen.tiefe });
+        paare.set(i, { partner: offen.i, tiefe: offen.tiefe });
+      } else {
+        stapel.length = 0;
+      }
+    }
+  }
+  return paare;
+}
+
+function laborKlammerHoverEnde() {
+  const s = laborKlammerStand;
+  s.punkt = null;
+  s.frame = false;
+  if (s.spiegel) { s.spiegel.remove(); s.spiegel = null; }
+  if (ui.lKlammern) ui.lKlammern.elt.replaceChildren();
+}
+
+function laborKlammerHover(ev) {
+  const s = laborKlammerStand;
+  s.punkt = { x: ev.clientX, y: ev.clientY };
+  if (s.frame) return;
+  s.frame = true;
+  const fenster = ui.lEditor.elt.ownerDocument.defaultView;
+  fenster.requestAnimationFrame(() => {
+    s.frame = false;
+    if (s.punkt) laborKlammerMarkieren(s.punkt);
+  });
+}
+
+function laborKlammerMarkieren(punkt) {
+  const s = laborKlammerStand, ta = ui.lEditor.elt, doc = ta.ownerDocument;
+  const stil = doc.defaultView.getComputedStyle(ta), rect = ta.getBoundingClientRect();
+  const lh = parseFloat(stil.lineHeight) || 20;
+  const padding = parseFloat(stil.paddingTop) || 0;
+  const zeile = Math.floor((punkt.y - rect.top - padding + ta.scrollTop) / lh);
+  if (zeile < 0 || punkt.x < rect.left || punkt.x > rect.right - (parseFloat(stil.paddingRight) || 0)) {
+    laborKlammerHoverEnde(); return;
+  }
+  if (s.text !== ta.value) {
+    s.text = ta.value;
+    s.paare = laborKlammerPaare(s.text);
+  }
+  if (!s.spiegel || s.spiegel.ownerDocument !== doc) {
+    if (s.spiegel) s.spiegel.remove();
+    s.spiegel = doc.createElement("div");
+    s.spiegel.setAttribute("aria-hidden", "true");
+    doc.body.appendChild(s.spiegel);
+  }
+  const spiegel = s.spiegel;
+  Object.assign(spiegel.style, {
+    position: "fixed", visibility: "hidden", pointerEvents: "none", whiteSpace: "pre",
+    left: rect.left - ta.scrollLeft + "px", top: rect.top - ta.scrollTop + "px",
+    margin: "0", border: "0", padding: stil.padding, font: stil.font,
+    fontFamily: stil.fontFamily, fontSize: stil.fontSize, fontWeight: stil.fontWeight,
+    lineHeight: stil.lineHeight, letterSpacing: stil.letterSpacing, tabSize: stil.tabSize,
+  });
+  if (spiegel.textContent !== ta.value + "\u200b") spiegel.textContent = ta.value + "\u200b";
+  const text = ta.value, knoten = spiegel.firstChild;
+  let anfang = 0;
+  for (let z = 0; z < zeile; z++) {
+    const umbruch = text.indexOf("\n", anfang);
+    if (umbruch < 0) { ui.lKlammern.elt.replaceChildren(); return; }
+    anfang = umbruch + 1;
+  }
+  const umbruch = text.indexOf("\n", anfang);
+  let links = anfang, rechts = umbruch < 0 ? text.length : umbruch;
+  const zeichenRect = (i) => {
+    const r = doc.createRange();
+    r.setStart(knoten, i);
+    r.setEnd(knoten, i + 1);
+    return r.getBoundingClientRect();
+  };
+  let index = -1;
+  while (links < rechts) {
+    const mitte = (links + rechts) >> 1;
+    const r = zeichenRect(mitte);
+    if (punkt.x < r.left) rechts = mitte;
+    else if (punkt.x >= r.right) links = mitte + 1;
+    else { index = mitte; break; }
+  }
+  const paar = s.paare.get(index);
+  const marken = ui.lKlammern.elt;
+  if (!paar) { marken.replaceChildren(); return; }
+  marken.replaceChildren();
+  const farben = [205, 38, 282, 155, 330];
+  for (const i of [index, paar.partner]) {
+    const r = zeichenRect(i);
+    const nr = text.slice(0, i).split("\n").length - 1;
+    const marke = doc.createElement("span");
+    marke.style.setProperty("--klammer-farbton", String(farben[paar.tiefe % farben.length]));
+    Object.assign(marke.style, {
+      left: r.left - rect.left + "px", top: padding + nr * lh - ta.scrollTop + "px",
+      width: r.width + "px", height: lh + "px",
+    });
+    marken.appendChild(marke);
+  }
 }
 
 function laborEditorScroll() {
@@ -856,13 +1050,14 @@ function laborEditorAnzeige() {
 // Ausführen, Schritte, Prüfen
 // -----------------------------------------------------------------------------
 function laborStarten() {
-  labor.lauf = new CppLauf(ui.lEditor.value(), ui.lEingabe.value());
+  labor.lauf = new CppLauf(ui.lEditor.value(), laborEditorFenster ? "" : ui.lEingabe.value(), { interaktiv: !!laborEditorFenster });
   labor.schritt = 0;
   labor.auto = false;
   labor.geaendert = false;
   labor.anzeige = "";
   labor.zuletztGescrollt = -1;
   labor.lauf.weiter(20000);
+  if (labor.lauf.wartet) labor.schritt = laborSchritte() - 1;
 }
 
 function laborSchritte() {
@@ -902,7 +1097,7 @@ function laborPruefen() {
 // pro Bild ein Stück weiterrechnen, damit die Seite nicht einfriert
 function laborLogik() {
   laborLetzteLogik = performance.now();
-  if (labor.lauf && !labor.lauf.fertig) {
+  if (labor.lauf && !labor.lauf.fertig && !labor.lauf.wartet) {
     labor.lauf.weiter(150000);
   }
   const pr = labor.pruefung;
@@ -931,7 +1126,7 @@ function laborLogik() {
     labor.letzterAuto = millis();
     if (labor.schritt < laborSchritte() - 1) {
       labor.schritt++;
-    } else if (labor.lauf.fertig) {
+    } else if (labor.lauf.fertig || labor.lauf.wartet) {
       labor.auto = false;
     }
   }
