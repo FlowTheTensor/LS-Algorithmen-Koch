@@ -1209,7 +1209,11 @@ function zeichneMesslog(x, y, z) {
   const iAkt = z && typeof z.vars.i === "number" ? z.vars.i : -1;
   const hw = z && typeof z.vars.hoechstwert === "number" ? z.vars.hoechstwert : null;
   const basis = y + h - 22;
-  const skala = (t) => map(Math.max(100, Math.min(320, t)), 100, 320, 0, h - 52);
+  // Skala an die Messwerte angepasst (kleinster Wert unten, größter fast oben),
+  // damit die Unterschiede und die Linie des Höchstwerts gut zu sehen sind
+  const lo = werteL ? Math.min(...werteL) - 25 : 100;
+  const hi = werteL ? Math.max(...werteL) + 5 : 320;
+  const skala = (t) => map(Math.max(lo, Math.min(hi, t)), lo, hi, 4, h - 66);
   for (let i = 0; i < 6; i++) {
     const bx = x + 16 + i * 44;
     const aktiv = i === iAkt && !(lauf && lauf.fertig);
