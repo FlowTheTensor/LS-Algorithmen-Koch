@@ -208,6 +208,9 @@ let freigaben = REZEPTE.map(() => false);
 let stempel = null;
 
 let helferX = null; // Position des kleinen Roboters (Stufe 5)
+let helferZielX = null;
+// was auf dem gemeinsamen Zettel steht: erst aktualisiert, wenn der schreibende Roboter dort angekommen ist
+let zettelAnzeige = { z: null, nr: -1, vars: {} };
 let lueckenRechtecke = {}; // id → {x, y, w, h} im Struktogramm
 let roboterX = 320;
 let fehlerMeldung = null;
@@ -880,6 +883,7 @@ function zeichneKueche() {
     // Referenz: der kleine Roboter geht zum gemeinsamen Zettel, solange die Funktion läuft
     const amZettel = k.helfer.ref && z && z.rahmen.length && !(lauf && lauf.letzter && lauf.letzter.aufruf);
     const ziel = x0 + (amZettel ? 268 : 56);
+    helferZielX = ziel;
     helferX = helferX === null ? ziel : helferX + (ziel - helferX) * 0.18;
     zeichneHelfer(helferX, boden - 2, z, false);
   }
@@ -1197,7 +1201,16 @@ function zeichneGemeinsamerZettel(cx, y, z) {
   if (!z) {
     return;
   }
-  const namen = Object.keys(z.vars);
+  const nr = lauf ? lauf.nr : 0;
+  // Wer schreibt gerade? Läuft die Funktion, der kleine Roboter, sonst der große.
+  const angekommen = z.rahmen.length
+    ? Math.abs(helferX - helferZielX) < 4
+    : Math.abs(roboterX - stationX(z.k.station)) < 4;
+  if (zettelAnzeige.z !== z || nr < zettelAnzeige.nr || angekommen) {
+    zettelAnzeige = { z, nr, vars: Object.assign({}, z.vars) };
+  }
+  const werte = zettelAnzeige.vars;
+  const namen = Object.keys(werte);
   const r = z.rahmen.length ? z.rahmen[z.rahmen.length - 1] : null;
   const alias = {};
   if (r && r.refs) {
@@ -1227,7 +1240,7 @@ function zeichneGemeinsamerZettel(cx, y, z) {
     fill(...FARBE.grau);
     text(adresseVon(z, n), bx + 6, yy);
     fill(...FARBE.text);
-    text(`${n} = ${wertText(z.vars[n])}`, bx + 50, yy);
+    text(`${n} = ${wertText(werte[n])}`, bx + 50, yy);
     if (alias[n]) {
       fill(...FARBE.blau);
       textAlign(RIGHT, TOP);
