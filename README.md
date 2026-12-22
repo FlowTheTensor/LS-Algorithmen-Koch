@@ -137,7 +137,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
-Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` deklariert** (Prototyp) und **nach `main()` definiert**.
+Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` deklariert** (Prototyp) und **nach `main()` definiert**. Struktogramm und PAP folgen derselben Reihenfolge: zuerst das Hauptprogramm, darunter (im PAP rechts daneben) die Funktion.
 
 ### Die Lücken je Stufe
 

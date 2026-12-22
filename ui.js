@@ -67,7 +67,7 @@ function erstelleUi() {
   huelle.addClass("huelle");
 
   // --- Kopfzeile -------------------------------------------------------------
-  ui.logo = platziere(createImg(logoPfad(), "Logo der Jakob-Preh-Schule"), 14, 3, 122, "logo");
+  ui.logo = platziere(createImg(logoPfad(), "Logo der Jakob-Preh-Schule"), 40, 1, 98, "logo");
   erstelleFarbschemaKnopf();
   ui.modusLabor = platziere(createButton("Code-Labor"), 1004, 12, 146, "kopf");
   ui.modusLabor.attribute("title", "Eigenen C++-Code Schritt für Schritt ausführen (for-Schleifen, Skript S. 31–32)");
@@ -369,8 +369,11 @@ const SYMBOL_MOND =
 const SYMBOL_SONNE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>';
 
+// Schullogo (angepinnter Zettel): bringt seinen eigenen hellen Hintergrund mit
+// und passt deshalb ohne zweite Variante zum hellen und zum dunklen Modus.
+const LOGO_PFAD = "assets/logoschulecyber-klein.png";
 function logoPfad() {
-  return dunkelModus ? "assets/logo-jps-hell.png" : "assets/logo-jps.png";
+  return LOGO_PFAD;
 }
 
 function erstelleFarbschemaKnopf() {

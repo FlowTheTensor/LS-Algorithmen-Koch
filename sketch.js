@@ -1321,11 +1321,11 @@ const SG = { zeile: 17, rand: 8, kopf: 30 };
 
 function zeichneStruktogrammAnsicht(prog, b, aktiv) {
   let y = b.y;
-  const bloecke = [];
+  // Reihenfolge wie im C++-Code: erst das Hauptprogramm, darunter die Funktionen
+  const bloecke = [{ titel: prog.funktionen && prog.funktionen.length ? "Hauptprogramm" : rezeptTitel(), liste: prog.haupt }];
   for (const f of prog.funktionen || []) {
     bloecke.push({ titel: funktionKopf(f), liste: f.rumpf });
   }
-  bloecke.push({ titel: prog.funktionen && prog.funktionen.length ? "Hauptprogramm" : rezeptTitel(), liste: prog.haupt });
   // Höhe messen, ggf. verkleinern
   let gesamt = 0;
   for (const bl of bloecke) {
@@ -1863,11 +1863,11 @@ function papZeichneKnoten(k, m, cx, y, aktiv) {
 }
 
 function zeichnePapAnsicht(prog, b, aktiv) {
-  const teile = [];
+  // Reihenfolge wie im C++-Code: links das Hauptprogramm, rechts die Funktionen
+  const teile = [{ start: "Start", ende: "Ende", liste: prog.haupt }];
   for (const f of prog.funktionen || []) {
     teile.push({ start: funktionKopf(f, false), ende: "Rücksprung", liste: f.rumpf });
   }
-  teile.push({ start: "Start", ende: "Ende", liste: prog.haupt });
   const masse = teile.map((tl) => papMass(tl.liste));
   // Spaltenbreite: der Funktionskopf mit Datentypen kann breiter sein als der Ablauf
   textFont(SCHRIFT);

@@ -192,6 +192,15 @@ function laborEditorAbdocken() {
   }
   const leiste = doc.createElement("header");
   leiste.className = "editor-fenster-leiste";
+  const logo = doc.createElement("img");
+  logo.src = new URL(LOGO_PFAD, location.href).href; // das neue Fenster hat keine eigene Adresse
+  logo.alt = "Logo der Jakob-Preh-Schule";
+  logo.className = "editor-fenster-logo";
+  leiste.appendChild(logo);
+  const symbol = doc.createElement("link");
+  symbol.rel = "icon";
+  symbol.href = logo.src;
+  doc.head.appendChild(symbol);
   const titel = doc.createElement("strong");
   titel.textContent = "Code-Labor · Editor";
   leiste.appendChild(titel);
@@ -433,6 +442,9 @@ function erstelleLaborUi() {
   ui.lBedingungInnen.elt.setAttribute("role", "status");
   ui.lWerte = createDiv("").addClass("le-werte").parent(flaeche);
   ui.lWerteInnen = createDiv("").addClass("le-werte-innen").parent(ui.lWerte);
+  // Schullogo als dezentes Wasserzeichen unten rechts (liegt unter dem Text)
+  ui.lLogo = createImg(LOGO_PFAD, "").addClass("le-logo").parent(flaeche);
+  ui.lLogo.attribute("aria-hidden", "true");
   ui.lEditor = createElement("textarea").addClass("le-text").parent(flaeche);
   ui.lEditor.attribute("spellcheck", "false");
   ui.lEditor.attribute("autocomplete", "off");

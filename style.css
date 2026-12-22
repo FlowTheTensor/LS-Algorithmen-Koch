@@ -1105,3 +1105,41 @@ input[type="range"].ui.regler {
 .ieee-achtung code {
   font-family: "JetBrains Mono", monospace;
 }
+
+/* Schullogo als Wasserzeichen im Editor (unten rechts, unter dem Text) */
+.le-logo {
+  position: absolute;
+  right: calc(var(--le-scrollbar, 0px) + 1.1em);
+  bottom: calc(var(--le-scrollbar-unten, 0px) + 0.9em);
+  width: 9.5em;
+  max-width: 30%;
+  opacity: 0.16;
+  pointer-events: none;
+  user-select: none;
+  transform: rotate(-3deg);
+  transition: opacity 0.2s;
+}
+
+html.dunkelmodus .le-logo {
+  opacity: 0.22;
+}
+
+/* Schullogo in der Kopfleiste des abgedockten Editor-Fensters */
+.editor-fenster-logo {
+  height: 42px;
+  width: auto;
+  margin-right: 4px;
+}
+
+/* Wasserzeichen weicht der Werte- bzw. Bedingungsspalte aus */
+.le-mit-werten .le-logo {
+  right: calc(var(--le-scrollbar, 0px) + var(--le-seitenbreite, 15em) + 1.1em);
+}
+
+.le-mit-bedingung .le-logo {
+  right: calc(var(--le-scrollbar, 0px) + 20em + 1.1em);
+}
+
+.le-fensterkonsole .le-logo {
+  right: calc(var(--le-scrollbar, 0px) + var(--le-seitenbreite, 20em) + 1.1em);
+}
