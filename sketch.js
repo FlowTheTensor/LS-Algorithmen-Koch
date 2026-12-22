@@ -654,9 +654,7 @@ function keyPressed() {
     return;
   }
   if (keyCode === RIGHT_ARROW) {
-    if (lauf && lauf.fertig) {
-      neuerLauf();
-    }
+    // nach dem Programmende geht es nicht weiter – neu starten mit R oder „Neustart“
     schritt();
     return false;
   }
@@ -2166,8 +2164,14 @@ function papZeichneKnoten(k, m, cx, y, aktiv) {
     const links = cx - m.innenW / 2 - PAP.schleifeRand / 2;
     const rechts = cx + m.innenW / 2 + PAP.schleifeRand / 2;
     let yy = y;
+    // Zählschleife: Startwert, Raute und Weiterzählen sind eigene Schritte
+    const s = k === aktiv && lauf && lauf.letzter ? lauf.letzter : null;
+    const ruhend = papFuellung(k, null);
+    const fStart = s && s.start ? fuell : ruhend;
+    const fWeiter = s && s.weiter ? fuell : FARBE.flaeche;
+    const fRaute = s && (s.start || s.weiter) ? ruhend : fuell;
     if (k.t === "fuer") {
-      papBox(cx, yy, { w: PAP.boxW, h: 36, zeilen: [`${typName("int")} ${k.var} ${PFEIL} ${k.von === null ? "???" : k.von}`] }, { t: "zuw" }, fuell);
+      papBox(cx, yy, { w: PAP.boxW, h: 36, zeilen: [`${typName("int")} ${k.var} ${PFEIL} ${k.von === null ? "???" : k.von}`] }, { t: "zuw" }, fStart);
       yy += 36;
       papPfeil(cx, yy, cx, yy + PAP.abstand);
       yy += PAP.abstand;
@@ -2181,7 +2185,7 @@ function papZeichneKnoten(k, m, cx, y, aktiv) {
     } else {
       bed = k.bed ? schoen(k.bed) + " ?" : "???";
     }
-    papRaute(cx, yRaute, bed, fuell);
+    papRaute(cx, yRaute, bed, fRaute);
     yy += PAP.rauteH;
     noStroke();
     fill(...FARBE.gruen);
@@ -2204,7 +2208,7 @@ function papZeichneKnoten(k, m, cx, y, aktiv) {
     if (k.t === "fuer") {
       papPfeil(cx, ende, cx, ende + PAP.abstand);
       ende += PAP.abstand;
-      papBox(cx, ende, { w: PAP.boxW, h: 36, zeilen: [`${k.var} ${PFEIL} ${fuerWeiter(k)}`] }, { t: "zuw" }, FARBE.flaeche);
+      papBox(cx, ende, { w: PAP.boxW, h: 36, zeilen: [`${k.var} ${PFEIL} ${fuerWeiter(k)}`] }, { t: "zuw" }, fWeiter);
       ende += 36;
     }
     // Rücksprung links nach oben

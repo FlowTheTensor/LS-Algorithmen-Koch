@@ -722,6 +722,8 @@ function* fuehreKnoten(k, z, prog) {
       const bis = werte(String(k.bis), z);
       const sw = schrittweite(k);
       schreibeVariable(z, k.var, von, true, "int");
+      // eigener Schritt für den Startwert (im PAP: eigener Kasten vor der Raute)
+      yield { knoten: k, text: `${k.var} ${PFEIL} ${von} → ${k.var} ist jetzt ${von}`, start: true };
       let n = 0;
       for (;;) {
         const i = leseVariable(z, k.var);
@@ -736,6 +738,8 @@ function* fuehreKnoten(k, z, prog) {
         }
         yield* fuehreBlock(k.rumpf, z, prog);
         schreibeVariable(z, k.var, leseVariable(z, k.var) + sw);
+        // eigener Schritt für das Weiterzählen (im PAP: Kasten unter dem Rumpf)
+        yield { knoten: k, text: `${k.var} ${PFEIL} ${fuerWeiter(k)} → ${k.var} ist jetzt ${leseVariable(z, k.var)}`, weiter: true };
       }
       return;
     }

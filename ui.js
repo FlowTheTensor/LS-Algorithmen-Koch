@@ -149,9 +149,6 @@ function erstelleUi() {
   ui.schritt = platziere(createButton("Schritt ▶ (→)"), 1340, 452, 82, "dunkel");
   ui.schritt.attribute("title", "Nächster Schritt (→)");
   ui.schritt.mousePressed(() => {
-    if (lauf && lauf.fertig) {
-      neuerLauf();
-    }
     schritt();
     ui.schritt.elt.blur();
   });
@@ -387,9 +384,9 @@ function aktualisiereUi() {
     beschrifte(ui.auto, laufAuto ? "■ Anhalten" : "▶ Probekochen");
     klasse(ui.auto, "primaer", !laufAuto);
     klasse(ui.auto, "dunkel", laufAuto);
-    sperre(ui.schritt, laufAuto);
+    sperre(ui.schritt, laufAuto || !!(lauf && lauf.fertig));
     sperre(ui.zurueck, laufAuto || !lauf || lauf.nr === 0);
-    beschrifte(ui.schritt, lauf && lauf.fertig ? "↺ Neu" : "Schritt ▶");
+    beschrifte(ui.schritt, lauf && lauf.fertig ? "Ende ■" : "Schritt ▶");
   }
 
   // Prüfung
