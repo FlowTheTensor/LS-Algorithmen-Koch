@@ -133,7 +133,7 @@ Nicht unterstützt sind Zeiger, `struct`, `vector`, Klassen und Dateien – daf�
 | 2 | Verzweigung | Pizza-Ofen mit Sensor | Beikoch | einfache und verschachtelte Verzweigung, Grenzwerte testen (genau 220 °C!) |
 | 3 | Zählschleife | Pfannkuchen für die Klasse | Jungkoch | `for`-Schleife, Start- und Endwert, Off-by-one-Fehler |
 | 4 | Listen | Bestellungen vom Kassensystem | Koch | Schleife über eine Liste (Array), Verzweigung in der Schleife, Zähler |
-| 5 | Funktionen | Burger-Station als Funktion | Küchenchef | eine Funktion baut den Burger Schicht für Schicht; der Parameter `kaese` entscheidet in der Verzweigung, ob Käse daraufkommt; nebenbei Rückgabe des Preises – genau ein Aufruf |
+| 5 | Funktionen | Burger-Station als Funktion | Küchenchef | eine Funktion baut den Burger Schicht für Schicht; der Gast wählt im Hauptprogramm `auswahl` (1 = ohne Käse, 2 = mit Käse), in der Funktion entscheidet der Parameter `belag` in der Verzweigung, ob Käse daraufkommt; nebenbei Rückgabe des Preises – genau ein Aufruf |
 
 Eine Stufe „Bedingte Schleife“ (while / do-while) gibt es bewusst nicht: Im Unterricht wird alles mit der Zählschleife gelöst.
 
@@ -147,7 +147,7 @@ Im erzeugten C++-Code werden Funktionen wie im Skript (S. 42) **vor `main()` dek
 | 2 | Bedingung (≥, ≤, =), ja- und nein-Zweig | `= 220` klappt nur bei genau 220 °C, `≤` vertauscht die Zweige |
 | 3 | Startwert, Endwert, Zähl-Anweisung | `von 0 bis anzahl` backt einen Pfannkuchen zu viel – aber `von 0 bis anzahl − 1` ist richtig |
 | 4 | Schleife, Bedingung, Zähler | `Von Ganzzahl k = 0 bis 2, SW = +1` passt nur zu Listen mit genau 3 Bons |
-| 5 | Bedingung, ja-Zweig, Aufruf | `wenn mitKaese` in der Funktion: die Variable gehört zum Hauptprogramm; „Patty auflegen“ im ja-Zweig ergibt einen doppelten Patty statt Käse; „Brötchen oben“ im ja-Zweig schließt den Burger zu früh; Aufruf ohne `betrag ←` verliert den Rückgabewert; `burgerBauen(kaese)` im Hauptprogramm kennt `kaese` nicht |
+| 5 | Bedingung, ja-Zweig, Aufruf | `belag == 2` ist richtig; `belag == 1` legt den Käse beim falschen Gast auf; `auswahl == 2` in der Funktion: die Variable gehört zum Hauptprogramm; „Patty auflegen“ im ja-Zweig ergibt einen doppelten Patty statt Käse; „Brötchen oben“ im ja-Zweig schließt den Burger zu früh; Aufruf ohne `betrag ←` verliert den Rückgabewert; `burgerBauen(belag)` im Hauptprogramm kennt `belag` nicht |
 
 ## Funktionsprüfung mit Testfällen
 
@@ -191,10 +191,10 @@ Im Modus **Freigabeprüfung** zeigt das Struktogramm ein zufällig erzeugtes kle
 - **Grenzwerte:** In Stufe 2 erst mit 250 °C testen – scheinbar klappt alles. Dann 220 °C. Warum ist der Grenzwert der wichtigste Testfall?
 - **Off-by-one:** Stufe 3 mit `von 0 bis anzahl` probekochen und die Pfannkuchen zählen. Welche drei Kombinationen sind richtig?
 - **Listen:** Warum klappt `Von Ganzzahl k = 0 bis 2, SW = +1` beim ersten Testfall, aber nicht bei den anderen? Wie heißt die Schleife in C++ (`for (string b : bestellungen)`)?
-- **Geltungsbereich:** In Stufe 5 die Bedingung auf `mitKaese` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt die Funktion `mitKaese` nicht, obwohl der Wert doch als `kaese` ankommt?
-- **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `burgerBauen(kaese)`, wann verschwindet er – und mit ihm `preis`?
+- **Geltungsbereich:** In Stufe 5 die Bedingung auf `auswahl == 2` stellen. Die Fehlermeldung lesen und mit der Variablentabelle erklären: Warum kennt die Funktion `auswahl` nicht, obwohl der Wert doch als `belag` ankommt?
+- **Stack verstehen:** Stufe 5 in der Ansicht „C++ · Speicher“ durchsteppen. Wann entsteht der Rahmen `burgerBauen(belag)`, wann verschwindet er – und mit ihm `preis`?
 - **Nicht initialisiert:** In der Speicher-Ansicht stehen alle Variablen zuerst mit `?` da. Was würde in echtem C++ ausgegeben, wenn man `teller` vor `teller = 0;` ausgibt?
-- **Rückgabewert:** Was passiert, wenn man `burgerBauen(mitKaese)` aufruft, ohne das Ergebnis in `betrag` zu speichern?
+- **Rückgabewert:** Was passiert, wenn man `burgerBauen(auswahl)` aufruft, ohne das Ergebnis in `betrag` zu speichern?
 - **Deklaration und Definition:** In der C++-Ansicht steht der Prototyp vor `main()`, die Definition danach. Was meldet der Compiler, wenn man den Prototyp löscht?
 - **Vom Struktogramm zum Code:** Ein gelöstes Rezept in der C++-Ansicht abschreiben und in der eigenen Entwicklungsumgebung ausführen (Küchenaktionen durch `cout`-Ausgaben ersetzen).
 - **Transfer zur SPS:** Dasselbe Rezept in der SCL-Ansicht. Was ist gleich, was anders (`:=`, `#`, `END_IF`)? – Vorbereitung auf die SCL-Stunde am Schuljahresende.
@@ -234,7 +234,7 @@ wiederhole("temperatur < 100", [ ... ])     // fußgesteuerte Schleife
 fuer("i", "1", "anzahl", [ ... ])           // Zählschleife, Schrittweite +1
 fuer("i", "10", "0", [ ... ], -2)          // Zählschleife abwärts, SW = -2 (erlaubt: -3 … +3, nicht 0)
 jede("b", "bestellungen", [ ... ])          // Schleife über eine Liste
-aufruf("burgerBauen", ["mitKaese"], "betrag", false, true, "int")  // int betrag = burgerBauen(mitKaese)
+aufruf("burgerBauen", ["auswahl"], "betrag", false, true, "int")  // betrag = burgerBauen(auswahl)
 rueckgabe("preis")
 aktion("Herd einschalten", "herdEin();", '"Herd_ein"();', "herd", (z) => { z.k.herd = true; })
 ```

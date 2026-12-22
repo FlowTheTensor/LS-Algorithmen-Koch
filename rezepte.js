@@ -512,11 +512,12 @@ const REZEPT_LISTE = {
 //  Bewusst einfach: Das Hauptprogramm ruft die Funktion genau einmal auf.
 //  In der Funktion sieht man an der Verzweigung, ob Käse aufgelegt wird.
 //  Nebenbei zählt sie den Preis mit und gibt ihn zurück.
-const BED_KAESE = ["kaese", "mitKaese"];
+//  Hauptprogramm: auswahl (1 = ohne Käse, 2 = mit Käse) → Parameter belag.
+const BED_KAESE = ["belag == 2", "belag == 1", "auswahl == 2"];
 const RUF_OPT = [
-  { ziel: "betrag", args: ["mitKaese"] },
-  { ziel: null, args: ["mitKaese"] },
-  { ziel: "betrag", args: ["kaese"] },
+  { ziel: "betrag", args: ["auswahl"] },
+  { ziel: null, args: ["auswahl"] },
+  { ziel: "betrag", args: ["belag"] },
 ];
 
 // Burger-Schichten: unten → Patty → (Käse) → oben
@@ -552,8 +553,8 @@ const REZEPT_FUNKTION = {
   titel: "Burger-Station als Funktion",
   untertitel: "Stufe 5 · Funktionen: Parameter, Verzweigung in der Funktion, Rückgabewert",
   auftrag:
-    "Die Funktion burgerBauen(kaese) baut einen Burger Schicht für Schicht. Ob Käse daraufkommt, entscheidet der Parameter kaese. Nebenbei zählt sie den Preis mit (6 €, mit Käse 7 €) und gibt ihn zurück. Das Hauptprogramm ruft die Funktion genau einmal auf.",
-  tipp: "kaese ist der Parameter der Funktion, mitKaese die Variable im Hauptprogramm: Beim Aufruf wird der Wert von mitKaese nach kaese kopiert. Probiere beide Testfälle und schau auf den Teller!",
+    "Der Gast wählt: 1 = ohne Käse, 2 = mit Käse. Das Hauptprogramm speichert die Wahl in auswahl und ruft burgerBauen(auswahl) genau einmal auf. Die Funktion baut den Burger Schicht für Schicht – ob Käse daraufkommt, entscheidet der Parameter belag. Nebenbei zählt sie den Preis mit (6 €, mit Käse 7 €) und gibt ihn zurück.",
+  tipp: "auswahl gehört zum Hauptprogramm, belag ist der Parameter der Funktion: Beim Aufruf wird der Wert von auswahl nach belag kopiert. Probiere beide Testfälle und schau auf den Teller!",
   luecken: [
     { id: "bed", label: "Bedingung", optionen: BED_KAESE },
     { id: "ja", label: "ja-Zweig", optionen: aktionenBurger().map((a) => a.txt) },
@@ -583,21 +584,21 @@ const REZEPT_FUNKTION = {
     }
     ruf.luecke = "ruf";
     return {
-      funktionen: [{ name: "burgerBauen", typ: "int", params: [{ name: "kaese", typ: "bool" }], rumpf }],
-      haupt: [ein("mitKaese", "Bestellung", null, "bool"), ruf, aus("betrag")],
+      funktionen: [{ name: "burgerBauen", typ: "int", params: [{ name: "belag", typ: "int" }], rumpf }],
+      haupt: [aus('"1 = ohne Käse / 2 = mit Käse"'), ein("auswahl", "Gast", null, "int"), ruf, aus("betrag")],
     };
   },
   kueche: () => Object.assign(kuecheLeer(), { burger: [] }),
   spalten: [
-    varSpalte("mitKaese"),
+    varSpalte("auswahl"),
     varSpalte("betrag"),
-    varSpalte("kaese", true),
+    varSpalte("belag", true),
     varSpalte("preis", true),
     { name: "Burger", lies: (z) => (z.k.burger.length ? z.k.burger.map((s) => ({ unten: "Brot", patty: "Patty", kaese: "Käse", oben: "Brot" })[s]).join("·") : "–") },
   ],
   testfaelle: [true, false].map((k) => ({
-    name: k ? "Gast will Käse" : "Gast ohne Käse",
-    eingabe: { mitKaese: k },
+    name: k ? "Gast wählt 2 (mit Käse)" : "Gast wählt 1 (ohne Käse)",
+    eingabe: { auswahl: k ? 2 : 1 },
     erwartet: (z) => {
       const soll = k ? ["unten", "patty", "kaese", "oben"] : ["unten", "patty", "oben"];
       const ist = z.k.burger;
@@ -608,6 +609,9 @@ const REZEPT_FUNKTION = {
         }
         if (k && !ist.includes("kaese")) {
           return { ok: false, text: "Der Gast wollte Käse, aber auf dem Burger ist keiner." };
+        }
+        if (!k && ist.includes("kaese")) {
+          return { ok: false, text: "Der Gast wollte keinen Käse, aber er liegt auf dem Burger – prüfe die Bedingung." };
         }
         return { ok: false, text: "Der Burger ist nicht richtig geschichtet." };
       }
